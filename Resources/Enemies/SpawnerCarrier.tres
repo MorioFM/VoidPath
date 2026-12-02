@@ -20,3 +20,4 @@ PreferredRange = 430.0
 ActionCooldown = 4.2
 SpawnedEnemy = ExtResource("2_mini")
 SpawnCount = 2
+

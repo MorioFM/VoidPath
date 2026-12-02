@@ -28,3 +28,4 @@ EvolvedColor = Color(1, 0.68, 0.25, 1)
 EvolvedDamageMultiplier = 1.6
 EvolvedFireRateMultiplier = 1.35
 EvolvedExtraProjectiles = 3
+

@@ -44,3 +44,4 @@ public partial class OrbitalBlade : Area2D
         _controller?.HandleBladeHit(area);
     }
 }
+

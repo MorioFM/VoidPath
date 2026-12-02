@@ -20,3 +20,4 @@ ActionCooldown = 2.1
 ProjectileSpeed = 390.0
 ProjectileDamage = 11.0
 ProjectileColor = Color(1, 0.55, 0.1, 1)
+

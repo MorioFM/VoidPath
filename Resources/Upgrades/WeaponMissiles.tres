@@ -14,3 +14,4 @@ SecondaryValue = 0.0
 MaxStacks = 6
 AccentColor = Color(1, 0.78, 0.18, 1)
 TargetWeapon = ExtResource("2_wpn")
+
