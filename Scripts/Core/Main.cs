@@ -35,3 +35,4 @@ public partial class Main : Node2D
             $"SafeArea: {safeArea}";
     }
 }
+

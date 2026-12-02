@@ -73,3 +73,4 @@ public partial class SafeAreaContainer : Control
         OffsetBottom = -bottom;
     }
 }
+
