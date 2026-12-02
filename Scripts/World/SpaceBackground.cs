@@ -8,7 +8,6 @@ namespace VoidPath.World;
 /// </summary>
 public partial class SpaceBackground : ColorRect
 {
-    private static readonly StringName ParamNoiseTex = new("u_noise_tex");
     private static readonly StringName ParamOffsetFar = new("u_offset_far");
     private static readonly StringName ParamOffsetMid = new("u_offset_mid");
     private static readonly StringName ParamOffsetNear = new("u_offset_near");
@@ -38,11 +37,6 @@ public partial class SpaceBackground : ColorRect
     public override void _Ready()
     {
         _shaderMaterial = Material as ShaderMaterial;
-        if (_shaderMaterial != null)
-        {
-            _shaderMaterial.SetShaderParameter(ParamNoiseTex, GenerateSeamlessSpaceTexture(256));
-        }
-
         _camera = GetNodeOrNull<Camera2D>(CameraPath);
         if (_camera != null)
         {
@@ -124,49 +118,4 @@ public partial class SpaceBackground : ColorRect
             _shaderMaterial.SetShaderParameter(ParamViewportSize, size);
         }
     }
-
-    /// <summary>
-    /// Однократно при запуске генерирует бесшовную текстуру для туманностей и ближней пыли.
-    /// </summary>
-    private static ImageTexture GenerateSeamlessSpaceTexture(int size)
-    {
-        Image img = Image.CreateEmpty(size, size, false, Image.Format.Rgb8);
-        float invSize = 1f / size;
-
-        for (int y = 0; y < size; y++)
-        {
-            float v = y * invSize * Mathf.Tau;
-            for (int x = 0; x < size; x++)
-            {
-                float u = x * invSize * Mathf.Tau;
-
-                // Периодические гармоники (100% бесшовные по краям тайла)
-                float r = 0.5f
-                    + 0.24f * Mathf.Sin(u + 0.4f * Mathf.Cos(v))
-                    + 0.16f * Mathf.Cos(2f * v - u + 0.8f)
-                    + 0.10f * Mathf.Sin(3f * u + 2f * v);
-
-                float g = 0.5f
-                    + 0.25f * Mathf.Cos(v + 0.5f * Mathf.Sin(u))
-                    + 0.15f * Mathf.Sin(2f * u + v + 1.3f)
-                    + 0.10f * Mathf.Cos(3f * v - 2f * u);
-
-                // Мелкая высокочастотная пыль в канале B
-                float b = 0.5f
-                    + 0.22f * Mathf.Sin(4f * u + 3f * v + Mathf.Cos(2f * u))
-                    + 0.18f * Mathf.Cos(5f * v - 4f * u)
-                    + 0.10f * Mathf.Sin(7f * u + 6f * v);
-
-                img.SetPixel(x, y, new Color(
-                    Mathf.Clamp(r, 0f, 1f),
-                    Mathf.Clamp(g, 0f, 1f),
-                    Mathf.Clamp(b, 0f, 1f)
-                ));
-            }
-        }
-
-        img.GenerateMipmaps();
-        return ImageTexture.CreateFromImage(img);
-    }
 }
-

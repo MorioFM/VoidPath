@@ -6,10 +6,15 @@
 script = ExtResource("1_crystal")
 
 [node name="Glow" type="Polygon2D" parent="."]
-color = Color(0, 0.94, 1, 0.25)
-polygon = PackedVector2Array(0, -11, 8, 0, 0, 11, -8, 0)
+color = Color(1, 1, 1, 1)
+polygon = PackedVector2Array(0, -13, 9, 0, 0, 13, -9, 0)
+vertex_colors = PackedColorArray(0.5, 0.98, 1, 0.35, 0, 0.9, 1, 0.25, 0.45, 0.3, 1, 0.3, 0.15, 0.85, 1, 0.25)
 
 [node name="Diamond" type="Polygon2D" parent="."]
-color = Color(0, 0.94, 1, 1)
-polygon = PackedVector2Array(0, -7, 5, 0, 0, 7, -5, 0)
+color = Color(1, 1, 1, 1)
+polygon = PackedVector2Array(0, -8.5, 6, 0, 0, 8.5, -6, 0)
+vertex_colors = PackedColorArray(0.9, 1, 1, 1, 0, 0.95, 1, 1, 0.45, 0.32, 1, 1, 0.28, 0.92, 1, 1)
 
+[node name="CoreHighlight" type="Polygon2D" parent="."]
+color = Color(1, 1, 1, 0.85)
+polygon = PackedVector2Array(0, -5, 2.5, -0.5, 0, 2.5, -2.5, -0.5)
