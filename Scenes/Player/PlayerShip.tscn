@@ -1,0 +1,34 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/Player/PlayerShip.cs" id="1_ship"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_player"]
+radius = 18.0
+
+[node name="PlayerShip" type="CharacterBody2D"]
+collision_layer = 1
+collision_mask = 0
+motion_mode = 1
+script = ExtResource("1_ship")
+
+[node name="VisualRoot" type="Node2D" parent="."]
+
+[node name="ThrusterGlow" type="Polygon2D" parent="VisualRoot"]
+position = Vector2(-14, 0)
+color = Color(1, 0.18, 0.58, 0.9)
+polygon = PackedVector2Array(0, -6, -22, 0, 0, 6)
+
+[node name="OuterFrame" type="Polygon2D" parent="VisualRoot"]
+color = Color(0, 0.94, 1, 1)
+polygon = PackedVector2Array(26, 0, -16, -20, -9, 0, -16, 20)
+
+[node name="InnerHull" type="Polygon2D" parent="VisualRoot"]
+color = Color(0.04, 0.08, 0.17, 1)
+polygon = PackedVector2Array(20, 0, -12, -15, -6, 0, -12, 15)
+
+[node name="CockpitCore" type="Polygon2D" parent="VisualRoot"]
+color = Color(0.75, 0.98, 1, 1)
+polygon = PackedVector2Array(11, 0, -1, -5, -4, 0, -1, 5)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_player")
