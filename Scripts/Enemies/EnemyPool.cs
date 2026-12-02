@@ -19,6 +19,8 @@ public partial class EnemyPool : Node2D, IOriginShiftable
     [Export] public float WrapRadius { get; set; } = 860f;
 
     public event Action<EnemyData?, Vector2>? EnemyKilled;
+    public event Action<float, float, int>? BossHealthChanged;
+    public event Action? BossDefeated;
 
     private readonly Stack<Enemy> _freeStack = new(320);
     private readonly List<Enemy> _activeList = new(320);
@@ -91,7 +93,11 @@ public partial class EnemyPool : Node2D, IOriginShiftable
         }
     }
 
-    public Enemy? Spawn(EnemyData data, Vector2 position)
+    public Enemy? Spawn(
+        EnemyData data,
+        Vector2 position,
+        float healthMultiplier = 1f,
+        float speedMultiplier = 1f)
     {
         if (EnemyScene == null || _activeList.Count >= HardPoolCap)
         {
@@ -100,9 +106,14 @@ public partial class EnemyPool : Node2D, IOriginShiftable
 
         Enemy enemy = _freeStack.Count > 0 ? _freeStack.Pop() : CreateNewEnemyForImmediateUse();
         float strafeSign = _rng.Randf() < 0.5f ? -1f : 1f;
-        enemy.Activate(data, position, strafeSign);
+        enemy.Activate(data, position, strafeSign, healthMultiplier, speedMultiplier);
         _activeList.Add(enemy);
         return enemy;
+    }
+
+    public void NotifyBossHealthChanged(float current, float max, int phase)
+    {
+        BossHealthChanged?.Invoke(current, max, phase);
     }
 
     public void NotifyEnemyDied(Enemy enemy, EnemyData? data, Vector2 deathPosition)
@@ -110,6 +121,11 @@ public partial class EnemyPool : Node2D, IOriginShiftable
         KillCount++;
         _pendingReturn.Add(enemy);
         EnemyKilled?.Invoke(data, deathPosition);
+
+        if (data?.BehaviorType == EnemyBehaviorType.Boss)
+        {
+            BossDefeated?.Invoke();
+        }
     }
 
     public void ResetPool()

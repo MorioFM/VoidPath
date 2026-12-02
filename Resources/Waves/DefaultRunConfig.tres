@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="RunConfigData" load_steps=13 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/RunConfigData.cs" id="1_rc"]
+[ext_resource type="Resource" path="res://Resources/Enemies/KamikazeDrone.tres" id="2_e1"]
+[ext_resource type="Resource" path="res://Resources/Enemies/ShooterDrone.tres" id="3_e2"]
+[ext_resource type="Resource" path="res://Resources/Enemies/TankEnemy.tres" id="4_e3"]
+[ext_resource type="Resource" path="res://Resources/Enemies/SpawnerCarrier.tres" id="5_e4"]
+[ext_resource type="Resource" path="res://Resources/Enemies/EliteReaper.tres" id="6_e5"]
+[ext_resource type="Resource" path="res://Resources/Enemies/VoidOverlordBoss.tres" id="7_e6"]
+[ext_resource type="Resource" path="res://Resources/Waves/WaveStage1.tres" id="8_w1"]
+[ext_resource type="Resource" path="res://Resources/Waves/WaveStage2.tres" id="9_w2"]
+[ext_resource type="Resource" path="res://Resources/Waves/WaveStage3.tres" id="10_w3"]
+[ext_resource type="Resource" path="res://Resources/Waves/WaveStage4.tres" id="11_w4"]
+[ext_resource type="Resource" path="res://Resources/Waves/WaveStage5.tres" id="12_w5"]
+
+[resource]
+script = ExtResource("1_rc")
+RunDurationSeconds = 900.0
+MidBossTimeSeconds = 450.0
+EliteSpawnTimes = PackedFloat32Array(180, 450, 690)
+MaxActiveEnemies = 250
+KamikazeEnemy = ExtResource("2_e1")
+ShooterEnemy = ExtResource("3_e2")
+TankEnemy = ExtResource("4_e3")
+SpawnerEnemy = ExtResource("5_e4")
+EliteEnemy = ExtResource("6_e5")
+BossEnemy = ExtResource("7_e6")
+Stages = [ExtResource("8_w1"), ExtResource("9_w2"), ExtResource("10_w3"), ExtResource("11_w4"), ExtResource("12_w5")]

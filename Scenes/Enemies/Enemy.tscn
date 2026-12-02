@@ -37,6 +37,16 @@ visible = false
 color = Color(0.64, 0.9, 0.21, 1)
 polygon = PackedVector2Array(18, -12, 24, 0, 18, 12, -2, 22, -20, 14, -14, 0, -20, -14, -2, -22)
 
+[node name="EliteShape" type="Polygon2D" parent="VisualRoot"]
+visible = false
+color = Color(1, 0.78, 0.15, 1)
+polygon = PackedVector2Array(26, 0, 10, -10, 14, -22, -4, -14, -20, -20, -14, 0, -20, 20, -4, 14, 14, 22, 10, 10)
+
+[node name="BossShape" type="Polygon2D" parent="VisualRoot"]
+visible = false
+color = Color(1, 0.18, 0.48, 1)
+polygon = PackedVector2Array(30, 0, 14, -10, 22, -22, -2, -26, -18, -16, -28, -24, -20, 0, -28, 24, -18, 16, -2, 26, 22, 22, 14, 10)
+
 [node name="CorePolygon" type="Polygon2D" parent="VisualRoot"]
 color = Color(0.08, 0.04, 0.1, 1)
 polygon = PackedVector2Array(10, 0, -4, -7, -1, 0, -4, 7)

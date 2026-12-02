@@ -1,23 +1,19 @@
+using System;
 using Godot;
 using VoidPath.Resources;
 
 namespace VoidPath.Enemies;
 
 /// <summary>
-/// Спавнер волн врагов вокруг игрока: смешивает все 4 типа врагов (камикадзе, стрелок, танк, спавнер)
-/// по мере роста времени забега в зависимости от seed.
+/// Спавнер волн врагов вокруг игрока по кривой сложности RunConfigData и seed забега.
 /// </summary>
 public partial class WaveSpawner : Node
 {
-    [Export] public EnemyData? InitialEnemy { get; set; }
-    [Export] public EnemyData? ShooterEnemy { get; set; }
-    [Export] public EnemyData? TankEnemy { get; set; }
-    [Export] public EnemyData? SpawnerEnemy { get; set; }
-
-    [Export] public float BaseSpawnInterval { get; set; } = 1.35f;
-    [Export] public float MinSpawnInterval { get; set; } = 0.35f;
-    [Export] public int MaxActiveEnemies { get; set; } = 240;
+    [Export] public RunConfigData? RunConfig { get; set; }
     [Export] public float ExtraSpawnMargin { get; set; } = 110f;
+
+    public event Action<string>? EliteSpawned;
+    public event Action<string>? BossSpawned;
 
     private readonly RandomNumberGenerator _rng = new();
 
@@ -27,7 +23,9 @@ public partial class WaveSpawner : Node
 
     private float _spawnTimer;
     private float _elapsedTime;
+    private int _nextEliteIndex;
     private bool _spawningEnabled = true;
+    private bool _bossMode;
 
     public void Initialize(EnemyPool enemyPool, Node2D player, ulong seed)
     {
@@ -42,7 +40,9 @@ public partial class WaveSpawner : Node
         _rng.Seed = seed;
         _elapsedTime = 0f;
         _spawnTimer = 0.6f;
+        _nextEliteIndex = 0;
         _spawningEnabled = true;
+        _bossMode = false;
     }
 
     public void SetSpawningEnabled(bool enabled)
@@ -50,9 +50,30 @@ public partial class WaveSpawner : Node
         _spawningEnabled = enabled;
     }
 
+    public void SetBossMode(bool bossMode)
+    {
+        _bossMode = bossMode;
+    }
+
+    public void SpawnBoss()
+    {
+        if (RunConfig?.BossEnemy == null || _enemyPool == null || _player == null)
+        {
+            return;
+        }
+
+        _bossMode = true;
+        WaveStageData? stage = GetCurrentStage();
+        float hpMult = stage != null ? Mathf.Max(1f, stage.HealthMultiplier * 0.6f) : 1f;
+
+        Vector2 pos = GetOffscreenPosition();
+        _enemyPool.Spawn(RunConfig.BossEnemy, pos, hpMult, 1f);
+        BossSpawned?.Invoke(RunConfig.BossEnemy.DisplayName);
+    }
+
     public override void _PhysicsProcess(double delta)
     {
-        if (!_spawningEnabled || InitialEnemy == null || _enemyPool == null || _player == null)
+        if (!_spawningEnabled || RunConfig == null || _enemyPool == null || _player == null)
         {
             return;
         }
@@ -64,29 +85,47 @@ public partial class WaveSpawner : Node
 
         float dt = (float)delta;
         _elapsedTime += dt;
-        _spawnTimer -= dt;
 
+        WaveStageData? stage = GetCurrentStage();
+        float hpMult = stage?.HealthMultiplier ?? 1f;
+        float speedMult = stage?.SpeedMultiplier ?? 1f;
+
+        // Проверка запланированных элитных врагов (в середине и по ходу забега)
+        if (!_bossMode && RunConfig.EliteEnemy != null && RunConfig.EliteSpawnTimes != null)
+        {
+            while (_nextEliteIndex < RunConfig.EliteSpawnTimes.Length
+                && _elapsedTime >= RunConfig.EliteSpawnTimes[_nextEliteIndex])
+            {
+                _nextEliteIndex++;
+                _enemyPool.Spawn(RunConfig.EliteEnemy, GetOffscreenPosition(), hpMult, speedMult);
+                EliteSpawned?.Invoke(RunConfig.EliteEnemy.DisplayName);
+            }
+        }
+
+        _spawnTimer -= dt;
         if (_spawnTimer > 0f)
         {
             return;
         }
 
-        float difficultyFactor = Mathf.Clamp(_elapsedTime / 240f, 0f, 1f);
-        float currentInterval = Mathf.Lerp(BaseSpawnInterval, MinSpawnInterval, difficultyFactor);
-        _spawnTimer = currentInterval;
-
-        int burstCount = 2 + (int)(_elapsedTime / 28f);
-        if (burstCount > 8)
+        if (_bossMode)
         {
-            burstCount = 8;
+            _spawnTimer = 2.8f;
+            SpawnMixedBurst(2, stage, hpMult, speedMult);
+            return;
         }
 
-        SpawnMixedBurst(burstCount);
+        float interval = stage?.SpawnInterval ?? 1.2f;
+        int burstCount = stage?.BurstCount ?? 2;
+        _spawnTimer = interval;
+
+        SpawnMixedBurst(burstCount, stage, hpMult, speedMult);
     }
 
-    private void SpawnMixedBurst(int count)
+    private void SpawnMixedBurst(int count, WaveStageData? stage, float hpMult, float speedMult)
     {
-        int availableSlots = MaxActiveEnemies - _enemyPool!.ActiveCount;
+        int maxActive = RunConfig?.MaxActiveEnemies ?? 250;
+        int availableSlots = maxActive - _enemyPool!.ActiveCount;
         if (availableSlots <= 0)
         {
             return;
@@ -98,35 +137,76 @@ public partial class WaveSpawner : Node
 
         for (int i = 0; i < toSpawn; i++)
         {
-            EnemyData data = PickEnemyForCurrentTime();
+            EnemyData? data = PickEnemyWeighted(stage);
+            if (data == null)
+            {
+                continue;
+            }
+
             float angle = _rng.RandfRange(0f, Mathf.Tau);
             float jitter = _rng.RandfRange(0f, 80f);
             Vector2 offset = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * (spawnRadius + jitter);
-            _enemyPool.Spawn(data, playerPos + offset);
+            _enemyPool.Spawn(data, playerPos + offset, hpMult, speedMult);
         }
     }
 
-    private EnemyData PickEnemyForCurrentTime()
+    private WaveStageData? GetCurrentStage()
     {
-        float roll = _rng.Randf();
-
-        // Постепенное введение всех 4 типов врагов
-        if (_elapsedTime >= 30f && SpawnerEnemy != null && roll < 0.12f)
+        WaveStageData[]? stages = RunConfig?.Stages;
+        if (stages == null || stages.Length == 0)
         {
-            return SpawnerEnemy;
+            return null;
         }
 
-        if (_elapsedTime >= 20f && TankEnemy != null && roll < 0.28f)
+        WaveStageData current = stages[0];
+        for (int i = 1; i < stages.Length; i++)
         {
-            return TankEnemy;
+            if (stages[i] != null && _elapsedTime >= stages[i].StartTimeSeconds)
+            {
+                current = stages[i];
+            }
         }
 
-        if (_elapsedTime >= 10f && ShooterEnemy != null && roll < 0.52f)
+        return current;
+    }
+
+    private EnemyData? PickEnemyWeighted(WaveStageData? stage)
+    {
+        if (RunConfig == null)
         {
-            return ShooterEnemy;
+            return null;
         }
 
-        return InitialEnemy!;
+        if (stage == null)
+        {
+            return RunConfig.KamikazeEnemy;
+        }
+
+        float wKamikaze = RunConfig.KamikazeEnemy != null ? Mathf.Max(0f, stage.KamikazeWeight) : 0f;
+        float wShooter = RunConfig.ShooterEnemy != null ? Mathf.Max(0f, stage.ShooterWeight) : 0f;
+        float wTank = RunConfig.TankEnemy != null ? Mathf.Max(0f, stage.TankWeight) : 0f;
+        float wSpawner = RunConfig.SpawnerEnemy != null ? Mathf.Max(0f, stage.SpawnerWeight) : 0f;
+
+        float total = wKamikaze + wShooter + wTank + wSpawner;
+        if (total <= 0.0001f)
+        {
+            return RunConfig.KamikazeEnemy;
+        }
+
+        float roll = _rng.RandfRange(0f, total);
+        if (roll < wKamikaze) return RunConfig.KamikazeEnemy;
+        roll -= wKamikaze;
+        if (roll < wShooter) return RunConfig.ShooterEnemy;
+        roll -= wShooter;
+        if (roll < wTank) return RunConfig.TankEnemy;
+        return RunConfig.SpawnerEnemy;
+    }
+
+    private Vector2 GetOffscreenPosition()
+    {
+        float radius = ComputeSpawnRadius() + 40f;
+        float angle = _rng.RandfRange(0f, Mathf.Tau);
+        return _player!.GlobalPosition + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
     }
 
     private float ComputeSpawnRadius()

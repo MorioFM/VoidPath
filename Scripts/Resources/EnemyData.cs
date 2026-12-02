@@ -7,7 +7,9 @@ public enum EnemyBehaviorType
     Kamikaze = 0,
     Shooter = 1,
     Tank = 2,
-    Spawner = 3
+    Spawner = 3,
+    Elite = 4,
+    Boss = 5
 }
 
 /// <summary>

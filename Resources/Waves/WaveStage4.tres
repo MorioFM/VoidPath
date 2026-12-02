@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="WaveStageData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/WaveStageData.cs" id="1_ws"]
+
+[resource]
+script = ExtResource("1_ws")
+StartTimeSeconds = 480.0
+SpawnInterval = 0.62
+BurstCount = 6
+HealthMultiplier = 2.25
+SpeedMultiplier = 1.15
+KamikazeWeight = 0.45
+ShooterWeight = 0.25
+TankWeight = 0.18
+SpawnerWeight = 0.12

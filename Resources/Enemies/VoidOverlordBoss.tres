@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/EnemyData.cs" id="1_enemydata"]
+[ext_resource type="Resource" path="res://Resources/Enemies/KamikazeDrone.tres" id="2_minion"]
+
+[resource]
+script = ExtResource("1_enemydata")
+Id = "void_overlord"
+DisplayName = "Владыка Пустоты"
+BehaviorType = 5
+MaxHealth = 4800.0
+MoveSpeed = 145.0
+ContactDamage = 32.0
+SeparationRadius = 110.0
+SeparationStrength = 90.0
+XpValue = 100
+BodyColor = Color(1, 0.18, 0.48, 1)
+VisualScale = 2.55
+PreferredRange = 360.0
+ActionCooldown = 1.6
+ProjectileSpeed = 410.0
+ProjectileDamage = 16.0
+ProjectileColor = Color(1, 0.25, 0.65, 1)
+SpawnedEnemy = ExtResource("2_minion")
+SpawnCount = 4

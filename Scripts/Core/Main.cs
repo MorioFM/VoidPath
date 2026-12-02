@@ -13,10 +13,14 @@ using VoidPath.World;
 namespace VoidPath.Core;
 
 /// <summary>
-/// Корневой узел арены. Связывает игрока, пулы, WaveSpawner, прогрессию, паузу и UI.
+/// Корневой узел арены. Связывает игрока, пулы, GameManager, WaveSpawner, прогрессию, босса и UI.
 /// </summary>
 public partial class Main : Node2D
 {
+    private static readonly Color EliteBannerColor = new(1f, 0.82f, 0.2f, 1f);
+    private static readonly Color BossBannerColor = new(1f, 0.25f, 0.48f, 1f);
+    private static readonly Color VictoryBannerColor = new(0.25f, 1f, 0.65f, 1f);
+
     private PlayerShip? _player;
     private FloatingJoystick? _joystick;
     private FloatingOrigin? _floatingOrigin;
@@ -25,18 +29,26 @@ public partial class Main : Node2D
     private EnemyPool? _enemyPool;
     private XpCrystalPool? _crystalPool;
     private WaveSpawner? _waveSpawner;
+    private GameManager? _gameManager;
     private UpgradeManager? _upgradeManager;
     private UpgradeMenu? _upgradeMenu;
     private SpatialGrid2D? _targetGrid;
     private FollowCamera? _camera;
+
     private Label? _hudLabel;
+    private Label? _timerLabel;
     private Label? _levelLabel;
     private ProgressBar? _xpBar;
+    private Control? _bossBox;
+    private Label? _bossNameLabel;
+    private ProgressBar? _bossBar;
+    private Label? _bannerLabel;
 
     private readonly List<UpgradeData> _upgradeChoices = new(3);
     private readonly StringBuilder _hudBuilder = new(160);
     private ulong _runSeed = 20261202UL;
     private float _hudTimer;
+    private float _bannerTimer;
     private float _restartTimer = -1f;
 
     public override void _Ready()
@@ -49,14 +61,20 @@ public partial class Main : Node2D
         _enemyPool = GetNodeOrNull<EnemyPool>("WorldRoot/EnemyPool");
         _crystalPool = GetNodeOrNull<XpCrystalPool>("WorldRoot/XpCrystalPool");
         _waveSpawner = GetNodeOrNull<WaveSpawner>("WaveSpawner");
+        _gameManager = GetNodeOrNull<GameManager>("GameManager");
         _upgradeManager = GetNodeOrNull<UpgradeManager>("UpgradeManager");
         _upgradeMenu = GetNodeOrNull<UpgradeMenu>("UILayer/SafeAreaContainer/UpgradeMenu");
         _targetGrid = GetNodeOrNull<SpatialGrid2D>("SpatialGrid2D");
         _camera = GetNodeOrNull<FollowCamera>("FollowCamera");
 
         _hudLabel = GetNodeOrNull<Label>("UILayer/SafeAreaContainer/HudMargin/HudVBox/HudRow/HudLabel");
+        _timerLabel = GetNodeOrNull<Label>("UILayer/SafeAreaContainer/HudMargin/HudVBox/HudRow/TimerLabel");
         _levelLabel = GetNodeOrNull<Label>("UILayer/SafeAreaContainer/HudMargin/HudVBox/HudRow/LevelLabel");
         _xpBar = GetNodeOrNull<ProgressBar>("UILayer/SafeAreaContainer/HudMargin/HudVBox/XpBar");
+        _bossBox = GetNodeOrNull<Control>("UILayer/SafeAreaContainer/HudMargin/HudVBox/BossBox");
+        _bossNameLabel = GetNodeOrNull<Label>("UILayer/SafeAreaContainer/HudMargin/HudVBox/BossBox/BossNameLabel");
+        _bossBar = GetNodeOrNull<ProgressBar>("UILayer/SafeAreaContainer/HudMargin/HudVBox/BossBox/BossBar");
+        _bannerLabel = GetNodeOrNull<Label>("UILayer/SafeAreaContainer/HudMargin/HudVBox/BannerLabel");
 
         if (_player != null && _bulletPool != null && _targetGrid != null)
         {
@@ -68,6 +86,8 @@ public partial class Main : Node2D
         {
             _enemyPool.Initialize(_player, _targetGrid, _bulletPool);
             _enemyPool.EnemyKilled += OnEnemyKilled;
+            _enemyPool.BossHealthChanged += OnBossHealthChanged;
+            _enemyPool.BossDefeated += OnBossDefeated;
         }
 
         if (_crystalPool != null && _player != null)
@@ -91,6 +111,15 @@ public partial class Main : Node2D
         if (_waveSpawner != null && _enemyPool != null && _player != null)
         {
             _waveSpawner.Initialize(_enemyPool, _player, _runSeed);
+            _waveSpawner.EliteSpawned += OnEliteSpawned;
+            _waveSpawner.BossSpawned += OnBossSpawned;
+        }
+
+        if (_gameManager != null)
+        {
+            _gameManager.StartRun(_runSeed);
+            _gameManager.BossPhaseStarted += OnBossPhaseStarted;
+            _gameManager.RunEnded += OnRunEnded;
         }
 
         if (_joystick != null && _player != null)
@@ -113,7 +142,6 @@ public partial class Main : Node2D
 
     public override void _ExitTree()
     {
-        // Обязательная отписка от всех C#-событий
         if (_joystick != null && IsInstanceValid(_joystick) && _player != null && IsInstanceValid(_player))
         {
             _joystick.DirectionChanged -= _player.SetMoveInput;
@@ -132,6 +160,8 @@ public partial class Main : Node2D
         if (_enemyPool != null && IsInstanceValid(_enemyPool))
         {
             _enemyPool.EnemyKilled -= OnEnemyKilled;
+            _enemyPool.BossHealthChanged -= OnBossHealthChanged;
+            _enemyPool.BossDefeated -= OnBossDefeated;
         }
 
         if (_crystalPool != null && IsInstanceValid(_crystalPool))
@@ -149,11 +179,32 @@ public partial class Main : Node2D
         {
             _upgradeMenu.UpgradeSelected -= OnUpgradeSelected;
         }
+
+        if (_waveSpawner != null && IsInstanceValid(_waveSpawner))
+        {
+            _waveSpawner.EliteSpawned -= OnEliteSpawned;
+            _waveSpawner.BossSpawned -= OnBossSpawned;
+        }
+
+        if (_gameManager != null && IsInstanceValid(_gameManager))
+        {
+            _gameManager.BossPhaseStarted -= OnBossPhaseStarted;
+            _gameManager.RunEnded -= OnRunEnded;
+        }
     }
 
     public override void _Process(double delta)
     {
         float dt = (float)delta;
+
+        if (_bannerTimer > 0f)
+        {
+            _bannerTimer -= dt;
+            if (_bannerTimer <= 0f && _bannerLabel != null)
+            {
+                _bannerLabel.Visible = false;
+            }
+        }
 
         if (_restartTimer > 0f)
         {
@@ -164,7 +215,6 @@ public partial class Main : Node2D
             }
         }
 
-        // Обновляем диагностический текст раз в 0.25 с, чтобы не создавать строки каждый кадр
         _hudTimer += dt;
         if (_hudTimer >= 0.25f)
         {
@@ -213,7 +263,6 @@ public partial class Main : Node2D
         _upgradeManager.RollChoices(3, _upgradeChoices);
         if (_upgradeChoices.Count == 0)
         {
-            // Все апгрейды уже максимальны — лечим немного и не блокируем игру пустым меню
             _player?.GrantMaxHealth(0f, 15f);
             GetTree().Paused = false;
             return;
@@ -246,19 +295,98 @@ public partial class Main : Node2D
         UpdateHudText();
     }
 
+    private void OnEliteSpawned(string eliteName)
+    {
+        ShowBanner($"ВНИМАНИЕ: {eliteName.ToUpper()}!", EliteBannerColor, 3.5f);
+    }
+
+    private void OnBossPhaseStarted()
+    {
+        _waveSpawner?.SpawnBoss();
+    }
+
+    private void OnBossSpawned(string bossName)
+    {
+        ShowBanner($"БОСС: {bossName.ToUpper()}!", BossBannerColor, 4.0f);
+        if (_bossBox != null)
+        {
+            _bossBox.Visible = true;
+        }
+    }
+
+    private void OnBossHealthChanged(float current, float max, int phase)
+    {
+        if (_bossBar != null)
+        {
+            _bossBar.MaxValue = Mathf.Max(1f, max);
+            _bossBar.Value = Mathf.Max(0f, current);
+        }
+
+        if (_bossNameLabel != null)
+        {
+            string roman = phase == 3 ? "III" : (phase == 2 ? "II" : "I");
+            _bossNameLabel.Text = $"ВЛАДЫКА ПУСТОТЫ — ФАЗА {roman}";
+        }
+    }
+
+    private void OnBossDefeated()
+    {
+        if (_bossBox != null)
+        {
+            _bossBox.Visible = false;
+        }
+
+        _gameManager?.NotifyBossDefeated();
+    }
+
     private void OnPlayerDied()
+    {
+        _gameManager?.NotifyPlayerDied();
+    }
+
+    private void OnRunEnded(bool victory)
     {
         GetTree().Paused = false;
         _upgradeMenu?.HideMenu();
         _waveSpawner?.SetSpawningEnabled(false);
-        _restartTimer = 1.6f;
+
+        if (victory)
+        {
+            _enemyPool?.ResetPool();
+            _bulletPool?.ResetPool();
+            ShowBanner("ПОБЕДА! БОСС ПОВЕРЖЕН!", VictoryBannerColor, 2.5f);
+            _restartTimer = 2.6f;
+        }
+        else
+        {
+            ShowBanner("КОРАБЛЬ УНИЧТОЖЕН — ПЕРЕЗАПУСК...", BossBannerColor, 1.8f);
+            _restartTimer = 1.8f;
+        }
+
         UpdateHudText();
+    }
+
+    private void ShowBanner(string message, Color color, float duration)
+    {
+        if (_bannerLabel == null)
+        {
+            return;
+        }
+
+        _bannerLabel.Text = message;
+        _bannerLabel.AddThemeColorOverride("font_color", color);
+        _bannerLabel.Visible = true;
+        _bannerTimer = duration;
     }
 
     private void RestartRun()
     {
         GetTree().Paused = false;
         _restartTimer = -1f;
+        _bannerTimer = 0f;
+        if (_bannerLabel != null) _bannerLabel.Visible = false;
+        if (_bossBox != null) _bossBox.Visible = false;
+
         _enemyPool?.ResetPool();
         _bulletPool?.ResetPool();
         _crystalPool?.ResetPool();
@@ -279,19 +407,21 @@ public partial class Main : Node2D
         _runSeed++;
         _upgradeManager?.Reset(_runSeed);
         _waveSpawner?.Reset(_runSeed);
+        _gameManager?.StartRun(_runSeed);
         UpdateHudText();
     }
 
     private void UpdateHudText()
     {
-        if (_hudLabel == null || _player == null)
+        if (_timerLabel != null && _gameManager != null)
         {
-            return;
+            int elapsedSec = Mathf.FloorToInt(_gameManager.ElapsedTime);
+            int totalSec = Mathf.FloorToInt(_gameManager.RunDuration);
+            _timerLabel.Text = $"{elapsedSec / 60:00}:{elapsedSec % 60:00} / {totalSec / 60:00}:{totalSec % 60:00}";
         }
 
-        if (!_player.IsAlive)
+        if (_hudLabel == null || _player == null)
         {
-            _hudLabel.Text = "КОРАБЛЬ УНИЧТОЖЕН — ПЕРЕЗАПУСК...";
             return;
         }
 
@@ -301,7 +431,6 @@ public partial class Main : Node2D
         int shield = Mathf.CeilToInt(_player.CurrentShield);
         int maxShield = Mathf.CeilToInt(_player.MaxShield);
         int kills = _enemyPool?.KillCount ?? 0;
-        int enemies = _enemyPool?.ActiveCount ?? 0;
 
         _hudBuilder.Clear();
         _hudBuilder.Append("HP: ").Append(hp).Append('/').Append(maxHp);
@@ -311,7 +440,6 @@ public partial class Main : Node2D
         }
 
         _hudBuilder.Append(" | Kills: ").Append(kills);
-        _hudBuilder.Append(" | Враги: ").Append(enemies);
         _hudBuilder.Append(" | FPS: ").Append(fps).Append('\n');
 
         WeaponController? wc = _player.Weapons;

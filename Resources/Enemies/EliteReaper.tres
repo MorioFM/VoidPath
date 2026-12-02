@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/EnemyData.cs" id="1_enemydata"]
+
+[resource]
+script = ExtResource("1_enemydata")
+Id = "elite_reaper"
+DisplayName = "Элитный Жнец"
+BehaviorType = 4
+MaxHealth = 680.0
+MoveSpeed = 165.0
+ContactDamage = 24.0
+SeparationRadius = 70.0
+SeparationStrength = 120.0
+XpValue = 25
+BodyColor = Color(1, 0.78, 0.15, 1)
+VisualScale = 1.75
+PreferredRange = 310.0
+ActionCooldown = 2.4
+ProjectileSpeed = 430.0
+ProjectileDamage = 14.0
+ProjectileColor = Color(1, 0.85, 0.2, 1)

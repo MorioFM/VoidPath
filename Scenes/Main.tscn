@@ -14,7 +14,7 @@
 [ext_resource type="Script" path="res://Scripts/Enemies/EnemyPool.cs" id="12_enemypool"]
 [ext_resource type="PackedScene" path="res://Scenes/Enemies/Enemy.tscn" id="13_enemy"]
 [ext_resource type="Script" path="res://Scripts/Enemies/WaveSpawner.cs" id="14_spawner"]
-[ext_resource type="Resource" path="res://Resources/Enemies/KamikazeDrone.tres" id="15_kamikaze"]
+[ext_resource type="Resource" path="res://Resources/Waves/DefaultRunConfig.tres" id="15_runconfig"]
 [ext_resource type="Script" path="res://Scripts/Pickups/XpCrystalPool.cs" id="16_xppool"]
 [ext_resource type="PackedScene" path="res://Scenes/Pickups/XpCrystal.tscn" id="17_crystal"]
 [ext_resource type="Script" path="res://Scripts/Managers/UpgradeManager.cs" id="18_upmgr"]
@@ -25,9 +25,7 @@
 [ext_resource type="Resource" path="res://Resources/Upgrades/MagnetUp.tres" id="23_up4"]
 [ext_resource type="Resource" path="res://Resources/Upgrades/HullRepairUp.tres" id="24_up5"]
 [ext_resource type="Resource" path="res://Resources/Upgrades/ShieldUp.tres" id="25_up6"]
-[ext_resource type="Resource" path="res://Resources/Enemies/ShooterDrone.tres" id="26_shooter"]
-[ext_resource type="Resource" path="res://Resources/Enemies/TankEnemy.tres" id="27_tank"]
-[ext_resource type="Resource" path="res://Resources/Enemies/SpawnerCarrier.tres" id="28_spawner_enemy"]
+[ext_resource type="Script" path="res://Scripts/Managers/GameManager.cs" id="26_gamemgr"]
 [ext_resource type="Resource" path="res://Resources/Upgrades/WeaponBlaster.tres" id="29_wup1"]
 [ext_resource type="Resource" path="res://Resources/Upgrades/WeaponFan.tres" id="30_wup2"]
 [ext_resource type="Resource" path="res://Resources/Upgrades/WeaponMissiles.tres" id="31_wup3"]
@@ -50,6 +48,13 @@ corner_radius_bottom_left = 4
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_xp_fill"]
 bg_color = Color(0, 0.94, 1, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_boss_fill"]
+bg_color = Color(1, 0.18, 0.45, 1)
 corner_radius_top_left = 4
 corner_radius_top_right = 4
 corner_radius_bottom_right = 4
@@ -93,10 +98,11 @@ script = ExtResource("11_grid")
 
 [node name="WaveSpawner" type="Node" parent="."]
 script = ExtResource("14_spawner")
-InitialEnemy = ExtResource("15_kamikaze")
-ShooterEnemy = ExtResource("26_shooter")
-TankEnemy = ExtResource("27_tank")
-SpawnerEnemy = ExtResource("28_spawner_enemy")
+RunConfig = ExtResource("15_runconfig")
+
+[node name="GameManager" type="Node" parent="."]
+script = ExtResource("26_gamemgr")
+RunConfig = ExtResource("15_runconfig")
 
 [node name="UpgradeManager" type="Node" parent="."]
 script = ExtResource("18_upmgr")
@@ -175,12 +181,51 @@ theme_override_font_sizes/font_size = 20
 text = "HP: 100/100"
 autowrap_mode = 2
 
+[node name="TimerLabel" type="Label" parent="UILayer/SafeAreaContainer/HudMargin/HudVBox/HudRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.98, 1, 1)
+theme_override_font_sizes/font_size = 22
+text = "00:00 / 15:00"
+horizontal_alignment = 1
+
 [node name="LevelLabel" type="Label" parent="UILayer/SafeAreaContainer/HudMargin/HudVBox/HudRow"]
 layout_mode = 2
+size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0, 0.94, 1, 1)
 theme_override_font_sizes/font_size = 22
 text = "УР. 1"
 horizontal_alignment = 2
+
+[node name="BossBox" type="VBoxContainer" parent="UILayer/SafeAreaContainer/HudMargin/HudVBox"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="BossNameLabel" type="Label" parent="UILayer/SafeAreaContainer/HudMargin/HudVBox/BossBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.35, 0.55, 1)
+theme_override_font_sizes/font_size = 20
+text = "ВЛАДЫКА ПУСТОТЫ — ФАЗА I"
+horizontal_alignment = 1
+
+[node name="BossBar" type="ProgressBar" parent="UILayer/SafeAreaContainer/HudMargin/HudVBox/BossBox"]
+custom_minimum_size = Vector2(0, 14)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_xp_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_boss_fill")
+max_value = 100.0
+value = 100.0
+show_percentage = false
+
+[node name="BannerLabel" type="Label" parent="UILayer/SafeAreaContainer/HudMargin/HudVBox"]
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.25, 1)
+theme_override_font_sizes/font_size = 24
+text = ""
+horizontal_alignment = 1
 
 [node name="UpgradeMenu" parent="UILayer/SafeAreaContainer" instance=ExtResource("19_upmenu")]
 layout_mode = 1
