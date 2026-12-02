@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="UpgradeData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/UpgradeData.cs" id="1_up"]
+
+[resource]
+script = ExtResource("1_up")
+Id = "movespeed_up"
+Title = "Форсаж двигателей"
+Description = "+15% к скорости корабля"
+Type = 2
+Value = 0.15
+SecondaryValue = 0.0
+MaxStacks = 5
+AccentColor = Color(0.25, 1, 0.65, 1)

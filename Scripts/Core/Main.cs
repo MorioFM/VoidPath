@@ -1,14 +1,18 @@
+using System.Collections.Generic;
 using Godot;
 using VoidPath.Combat;
 using VoidPath.Enemies;
+using VoidPath.Managers;
+using VoidPath.Pickups;
 using VoidPath.Player;
+using VoidPath.Resources;
 using VoidPath.UI;
 using VoidPath.World;
 
 namespace VoidPath.Core;
 
 /// <summary>
-/// Корневой узел арены. Связывает игрока, пулы пуль и врагов, WaveSpawner, камеру и фон.
+/// Корневой узел арены. Связывает игрока, пулы, WaveSpawner, прогрессию, паузу и UI.
 /// </summary>
 public partial class Main : Node2D
 {
@@ -18,11 +22,17 @@ public partial class Main : Node2D
     private SpaceBackground? _background;
     private BulletPool? _bulletPool;
     private EnemyPool? _enemyPool;
+    private XpCrystalPool? _crystalPool;
     private WaveSpawner? _waveSpawner;
+    private UpgradeManager? _upgradeManager;
+    private UpgradeMenu? _upgradeMenu;
     private SpatialGrid2D? _targetGrid;
     private FollowCamera? _camera;
     private Label? _hudLabel;
+    private Label? _levelLabel;
+    private ProgressBar? _xpBar;
 
+    private readonly List<UpgradeData> _upgradeChoices = new(3);
     private ulong _runSeed = 20261202UL;
     private float _hudTimer;
     private float _restartTimer = -1f;
@@ -35,10 +45,16 @@ public partial class Main : Node2D
         _background = GetNodeOrNull<SpaceBackground>("BackgroundLayer/SpaceBackground");
         _bulletPool = GetNodeOrNull<BulletPool>("WorldRoot/BulletPool");
         _enemyPool = GetNodeOrNull<EnemyPool>("WorldRoot/EnemyPool");
+        _crystalPool = GetNodeOrNull<XpCrystalPool>("WorldRoot/XpCrystalPool");
         _waveSpawner = GetNodeOrNull<WaveSpawner>("WaveSpawner");
+        _upgradeManager = GetNodeOrNull<UpgradeManager>("UpgradeManager");
+        _upgradeMenu = GetNodeOrNull<UpgradeMenu>("UILayer/SafeAreaContainer/UpgradeMenu");
         _targetGrid = GetNodeOrNull<SpatialGrid2D>("SpatialGrid2D");
         _camera = GetNodeOrNull<FollowCamera>("FollowCamera");
-        _hudLabel = GetNodeOrNull<Label>("UILayer/SafeAreaContainer/HudMargin/HudLabel");
+
+        _hudLabel = GetNodeOrNull<Label>("UILayer/SafeAreaContainer/HudMargin/HudVBox/HudRow/HudLabel");
+        _levelLabel = GetNodeOrNull<Label>("UILayer/SafeAreaContainer/HudMargin/HudVBox/HudRow/LevelLabel");
+        _xpBar = GetNodeOrNull<ProgressBar>("UILayer/SafeAreaContainer/HudMargin/HudVBox/XpBar");
 
         if (_player != null && _bulletPool != null && _targetGrid != null)
         {
@@ -48,6 +64,25 @@ public partial class Main : Node2D
         if (_enemyPool != null && _player != null && _targetGrid != null)
         {
             _enemyPool.Initialize(_player, _targetGrid);
+            _enemyPool.EnemyKilled += OnEnemyKilled;
+        }
+
+        if (_crystalPool != null && _player != null)
+        {
+            _crystalPool.Initialize(_player, _player.Stats.MagnetRadius);
+            _crystalPool.XpCollected += OnXpCollected;
+        }
+
+        if (_upgradeManager != null && _player != null && _crystalPool != null)
+        {
+            _upgradeManager.Initialize(_player, _crystalPool, _runSeed);
+            _upgradeManager.XpChanged += OnXpChanged;
+            _upgradeManager.LevelUpTriggered += OnLevelUpTriggered;
+        }
+
+        if (_upgradeMenu != null)
+        {
+            _upgradeMenu.UpgradeSelected += OnUpgradeSelected;
         }
 
         if (_waveSpawner != null && _enemyPool != null && _player != null)
@@ -90,6 +125,27 @@ public partial class Main : Node2D
         {
             _player.PlayerDied -= OnPlayerDied;
         }
+
+        if (_enemyPool != null && IsInstanceValid(_enemyPool))
+        {
+            _enemyPool.EnemyKilled -= OnEnemyKilled;
+        }
+
+        if (_crystalPool != null && IsInstanceValid(_crystalPool))
+        {
+            _crystalPool.XpCollected -= OnXpCollected;
+        }
+
+        if (_upgradeManager != null && IsInstanceValid(_upgradeManager))
+        {
+            _upgradeManager.XpChanged -= OnXpChanged;
+            _upgradeManager.LevelUpTriggered -= OnLevelUpTriggered;
+        }
+
+        if (_upgradeMenu != null && IsInstanceValid(_upgradeMenu))
+        {
+            _upgradeMenu.UpgradeSelected -= OnUpgradeSelected;
+        }
     }
 
     public override void _Process(double delta)
@@ -114,8 +170,83 @@ public partial class Main : Node2D
         }
     }
 
+    private void OnEnemyKilled(EnemyData? data, Vector2 deathPosition)
+    {
+        int xp = data?.XpValue ?? 1;
+        _crystalPool?.Spawn(deathPosition, xp);
+    }
+
+    private void OnXpCollected(int amount)
+    {
+        _upgradeManager?.AddXp(amount);
+    }
+
+    private void OnXpChanged(int currentXp, int xpToNext, int level)
+    {
+        if (_xpBar != null)
+        {
+            _xpBar.MaxValue = xpToNext;
+            _xpBar.Value = currentXp;
+        }
+
+        if (_levelLabel != null)
+        {
+            _levelLabel.Text = $"УР. {level}";
+        }
+    }
+
+    private void OnLevelUpTriggered(int level)
+    {
+        PresentNextUpgradeChoice(level);
+    }
+
+    private void PresentNextUpgradeChoice(int level)
+    {
+        if (_upgradeManager == null || _upgradeMenu == null)
+        {
+            return;
+        }
+
+        _upgradeManager.RollChoices(3, _upgradeChoices);
+        if (_upgradeChoices.Count == 0)
+        {
+            // Все апгрейды уже максимальны — лечим немного и не блокируем игру пустым меню
+            _player?.GrantMaxHealth(0f, 15f);
+            GetTree().Paused = false;
+            return;
+        }
+
+        _joystick?.ResetStick();
+        GetTree().Paused = true;
+        _upgradeMenu.ShowChoices(level, _upgradeChoices, _upgradeManager);
+    }
+
+    private void OnUpgradeSelected(UpgradeData chosen)
+    {
+        if (_upgradeManager == null)
+        {
+            GetTree().Paused = false;
+            return;
+        }
+
+        _upgradeManager.ApplyUpgrade(chosen);
+
+        if (_upgradeManager.PendingLevelUps > 0)
+        {
+            PresentNextUpgradeChoice(_upgradeManager.Level);
+        }
+        else
+        {
+            GetTree().Paused = false;
+        }
+
+        UpdateHudText();
+    }
+
     private void OnPlayerDied()
     {
+        GetTree().Paused = false;
+        _upgradeMenu?.HideMenu();
         _waveSpawner?.SetSpawningEnabled(false);
         _restartTimer = 1.6f;
         UpdateHudText();
@@ -123,14 +254,18 @@ public partial class Main : Node2D
 
     private void RestartRun()
     {
+        GetTree().Paused = false;
         _restartTimer = -1f;
         _enemyPool?.ResetPool();
         _bulletPool?.ResetPool();
+        _crystalPool?.ResetPool();
+        _upgradeMenu?.HideMenu();
 
         if (_player != null)
         {
             _player.GlobalPosition = Vector2.Zero;
             _player.ResetShip();
+            _crystalPool?.SetMagnetRadius(_player.Stats.MagnetRadius);
         }
 
         if (_camera != null)
@@ -139,6 +274,7 @@ public partial class Main : Node2D
         }
 
         _runSeed++;
+        _upgradeManager?.Reset(_runSeed);
         _waveSpawner?.Reset(_runSeed);
         UpdateHudText();
     }
@@ -159,13 +295,14 @@ public partial class Main : Node2D
         int fps = (int)Engine.GetFramesPerSecond();
         int hp = Mathf.CeilToInt(_player.CurrentHealth);
         int maxHp = Mathf.CeilToInt(_player.MaxHealth);
-        int enemies = _enemyPool?.ActiveCount ?? 0;
-        int enemyTotal = _enemyPool?.TotalCount ?? 0;
+        int shield = Mathf.CeilToInt(_player.CurrentShield);
+        int maxShield = Mathf.CeilToInt(_player.MaxShield);
         int kills = _enemyPool?.KillCount ?? 0;
-        int bullets = _bulletPool?.ActiveCount ?? 0;
+        int crystals = _crystalPool?.ActiveCount ?? 0;
 
+        string shieldPart = maxShield > 0 ? $" | Щит: {shield}/{maxShield}" : "";
         _hudLabel.Text =
-            $"HP: {hp}/{maxHp} | Kills: {kills}\n" +
-            $"Enemies: {enemies}/{enemyTotal} | Bullets: {bullets} | FPS: {fps}";
+            $"HP: {hp}/{maxHp}{shieldPart} | Kills: {kills}\n" +
+            $"XP-кристаллы: {crystals} | FPS: {fps}";
     }
 }

@@ -15,6 +15,16 @@
 [ext_resource type="PackedScene" path="res://Scenes/Enemies/Enemy.tscn" id="13_enemy"]
 [ext_resource type="Script" path="res://Scripts/Enemies/WaveSpawner.cs" id="14_spawner"]
 [ext_resource type="Resource" path="res://Resources/Enemies/KamikazeDrone.tres" id="15_kamikaze"]
+[ext_resource type="Script" path="res://Scripts/Pickups/XpCrystalPool.cs" id="16_xppool"]
+[ext_resource type="PackedScene" path="res://Scenes/Pickups/XpCrystal.tscn" id="17_crystal"]
+[ext_resource type="Script" path="res://Scripts/Managers/UpgradeManager.cs" id="18_upmgr"]
+[ext_resource type="PackedScene" path="res://Scenes/UI/UpgradeMenu.tscn" id="19_upmenu"]
+[ext_resource type="Resource" path="res://Resources/Upgrades/DamageUp.tres" id="20_up1"]
+[ext_resource type="Resource" path="res://Resources/Upgrades/FireRateUp.tres" id="21_up2"]
+[ext_resource type="Resource" path="res://Resources/Upgrades/MoveSpeedUp.tres" id="22_up3"]
+[ext_resource type="Resource" path="res://Resources/Upgrades/MagnetUp.tres" id="23_up4"]
+[ext_resource type="Resource" path="res://Resources/Upgrades/HullRepairUp.tres" id="24_up5"]
+[ext_resource type="Resource" path="res://Resources/Upgrades/ShieldUp.tres" id="25_up6"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_space"]
 shader = ExtResource("2_shader")
@@ -23,6 +33,20 @@ shader_parameter/u_offset_mid = Vector2(0, 0)
 shader_parameter/u_offset_near = Vector2(0, 0)
 shader_parameter/u_viewport_size = Vector2(720, 1280)
 shader_parameter/u_time = 0.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_xp_bg"]
+bg_color = Color(0.06, 0.09, 0.18, 0.85)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_xp_fill"]
+bg_color = Color(0, 0.94, 1, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
 
 [node name="Main" type="Node2D"]
 script = ExtResource("1_main")
@@ -43,6 +67,10 @@ CameraPath = NodePath("../../FollowCamera")
 
 [node name="WorldRoot" type="Node2D" parent="."]
 
+[node name="XpCrystalPool" type="Node2D" parent="WorldRoot"]
+script = ExtResource("16_xppool")
+CrystalScene = ExtResource("17_crystal")
+
 [node name="EnemyPool" type="Node2D" parent="WorldRoot"]
 script = ExtResource("12_enemypool")
 EnemyScene = ExtResource("13_enemy")
@@ -59,6 +87,10 @@ script = ExtResource("11_grid")
 [node name="WaveSpawner" type="Node" parent="."]
 script = ExtResource("14_spawner")
 InitialEnemy = ExtResource("15_kamikaze")
+
+[node name="UpgradeManager" type="Node" parent="."]
+script = ExtResource("18_upmgr")
+AvailableUpgrades = [ExtResource("20_up1"), ExtResource("21_up2"), ExtResource("22_up3"), ExtResource("23_up4"), ExtResource("24_up5"), ExtResource("25_up6")]
 
 [node name="FollowCamera" type="Camera2D" parent="."]
 script = ExtResource("5_camera")
@@ -106,10 +138,38 @@ theme_override_constants/margin_top = 16
 theme_override_constants/margin_right = 20
 theme_override_constants/margin_bottom = 16
 
-[node name="HudLabel" type="Label" parent="UILayer/SafeAreaContainer/HudMargin"]
+[node name="HudVBox" type="VBoxContainer" parent="UILayer/SafeAreaContainer/HudMargin"]
 layout_mode = 2
-size_flags_horizontal = 0
 size_flags_vertical = 0
-theme_override_colors/font_color = Color(0.65, 0.94, 1, 0.85)
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="XpBar" type="ProgressBar" parent="UILayer/SafeAreaContainer/HudMargin/HudVBox"]
+custom_minimum_size = Vector2(0, 12)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_xp_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_xp_fill")
+max_value = 10.0
+show_percentage = false
+
+[node name="HudRow" type="HBoxContainer" parent="UILayer/SafeAreaContainer/HudMargin/HudVBox"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="HudLabel" type="Label" parent="UILayer/SafeAreaContainer/HudMargin/HudVBox/HudRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.65, 0.94, 1, 0.9)
 theme_override_font_sizes/font_size = 20
-text = "FPS: 60"
+text = "HP: 100/100"
+
+[node name="LevelLabel" type="Label" parent="UILayer/SafeAreaContainer/HudMargin/HudVBox/HudRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0, 0.94, 1, 1)
+theme_override_font_sizes/font_size = 22
+text = "УР. 1"
+horizontal_alignment = 2
+
+[node name="UpgradeMenu" parent="UILayer/SafeAreaContainer" instance=ExtResource("19_upmenu")]
+layout_mode = 1

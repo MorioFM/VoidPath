@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="UpgradeData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/UpgradeData.cs" id="1_up"]
+
+[resource]
+script = ExtResource("1_up")
+Id = "damage_up"
+Title = "Перегрузка плазмы"
+Description = "+20% к урону всего оружия"
+Type = 0
+Value = 0.2
+SecondaryValue = 0.0
+MaxStacks = 6
+AccentColor = Color(1, 0.35, 0.45, 1)

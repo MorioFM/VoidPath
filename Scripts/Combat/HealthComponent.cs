@@ -60,5 +60,20 @@ public partial class HealthComponent : Node
         CurrentHealth = Mathf.Min(MaxHealth, CurrentHealth + amount);
         HealthChanged?.Invoke(CurrentHealth, MaxHealth);
     }
+
+    public void IncreaseMaxHealth(float extraMax, float healAmount)
+    {
+        if (extraMax > 0f)
+        {
+            MaxHealth += extraMax;
+        }
+
+        if (IsAlive && healAmount > 0f)
+        {
+            CurrentHealth = Mathf.Min(MaxHealth, CurrentHealth + healAmount);
+        }
+
+        HealthChanged?.Invoke(CurrentHealth, MaxHealth);
+    }
 }
 

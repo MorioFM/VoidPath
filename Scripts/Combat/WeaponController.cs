@@ -1,4 +1,5 @@
 using Godot;
+using VoidPath.Player;
 using VoidPath.Resources;
 
 namespace VoidPath.Combat;
@@ -17,14 +18,21 @@ public partial class WeaponController : Node2D
 
     private BulletPool? _bulletPool;
     private SpatialGrid2D? _targetGrid;
+    private PlayerStats? _stats;
     private float _cooldown;
 
     public bool HasTarget { get; private set; }
 
-    public void Initialize(BulletPool bulletPool, SpatialGrid2D targetGrid)
+    public void Initialize(BulletPool bulletPool, SpatialGrid2D targetGrid, PlayerStats? stats = null)
     {
         _bulletPool = bulletPool;
         _targetGrid = targetGrid;
+        _stats = stats;
+    }
+
+    public void ResetCooldown()
+    {
+        _cooldown = 0f;
     }
 
     public override void _PhysicsProcess(double delta)
@@ -62,11 +70,16 @@ public partial class WeaponController : Node2D
 
         Vector2 baseDir = toTarget.Normalized();
         FirePattern(PrimaryWeapon, baseDir);
-        _cooldown = PrimaryWeapon.FireInterval;
+
+        float fireRateMult = _stats != null ? Mathf.Max(0.1f, _stats.FireRateMultiplier) : 1f;
+        _cooldown = PrimaryWeapon.FireInterval / fireRateMult;
     }
 
     private void FirePattern(WeaponData weapon, Vector2 baseDir)
     {
+        float damageMult = _stats?.DamageMultiplier ?? 1f;
+        float finalDamage = weapon.Damage * damageMult;
+
         int count = Mathf.Max(1, weapon.ProjectileCount);
         if (count == 1)
         {
@@ -74,7 +87,7 @@ public partial class WeaponController : Node2D
                 GlobalPosition + baseDir * MuzzleOffset,
                 baseDir,
                 weapon.ProjectileSpeed,
-                weapon.Damage,
+                finalDamage,
                 weapon.ProjectileLifetime,
                 weapon.Pierce,
                 weapon.BulletColor,
@@ -94,7 +107,7 @@ public partial class WeaponController : Node2D
                 GlobalPosition + dir * MuzzleOffset,
                 dir,
                 weapon.ProjectileSpeed,
-                weapon.Damage,
+                finalDamage,
                 weapon.ProjectileLifetime,
                 weapon.Pierce,
                 weapon.BulletColor,
