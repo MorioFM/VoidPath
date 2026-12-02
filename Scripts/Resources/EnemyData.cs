@@ -19,3 +19,4 @@ public partial class EnemyData : Resource
     [Export] public Color BodyColor { get; set; } = new(1f, 0.22f, 0.45f, 1f);
     [Export] public float VisualScale { get; set; } = 1f;
 }
+

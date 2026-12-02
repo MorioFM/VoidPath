@@ -198,3 +198,4 @@ public partial class Enemy : Area2D, IDamageable
         _pool?.NotifyEnemyDied(this, data, deathPos);
     }
 }
+

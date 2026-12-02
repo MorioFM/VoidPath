@@ -61,3 +61,4 @@ public partial class HealthComponent : Node
         HealthChanged?.Invoke(CurrentHealth, MaxHealth);
     }
 }
+
