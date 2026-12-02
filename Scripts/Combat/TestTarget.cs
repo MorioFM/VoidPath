@@ -48,3 +48,4 @@ public partial class TestTarget : Area2D, IDamageable
         }
     }
 }
+

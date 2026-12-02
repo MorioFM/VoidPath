@@ -20,3 +20,4 @@ public partial class WeaponData : Resource
     [Export] public int Pierce { get; set; } = 1;
     [Export] public Color BulletColor { get; set; } = new(0f, 0.94f, 1f, 1f);
 }
+

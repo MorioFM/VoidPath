@@ -15,3 +15,4 @@ ProjectileCount = 1
 SpreadAngleDeg = 8.0
 Pierce = 1
 BulletColor = Color(0, 0.94, 1, 1)
+

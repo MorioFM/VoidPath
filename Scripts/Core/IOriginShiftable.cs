@@ -9,3 +9,4 @@ public interface IOriginShiftable
 {
     void ApplyOriginShift(Vector2 shift);
 }
+

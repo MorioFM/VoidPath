@@ -154,3 +154,4 @@ public partial class SpatialGrid2D : Node
         return ((long)cx << 32) | (uint)cy;
     }
 }
+
