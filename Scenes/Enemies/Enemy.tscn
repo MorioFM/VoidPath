@@ -1,0 +1,34 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/Enemies/Enemy.cs" id="1_enemy"]
+[ext_resource type="Script" path="res://Scripts/Combat/HealthComponent.cs" id="2_health"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_enemy"]
+radius = 18.0
+
+[node name="Enemy" type="Area2D"]
+collision_layer = 2
+collision_mask = 0
+monitoring = false
+script = ExtResource("1_enemy")
+
+[node name="HealthComponent" type="Node" parent="."]
+script = ExtResource("2_health")
+MaxHealth = 30.0
+
+[node name="VisualRoot" type="Node2D" parent="."]
+
+[node name="BodyPolygon" type="Polygon2D" parent="VisualRoot"]
+color = Color(1, 0.22, 0.45, 1)
+polygon = PackedVector2Array(20, 0, -10, -16, -4, 0, -10, 16)
+
+[node name="CorePolygon" type="Polygon2D" parent="VisualRoot"]
+color = Color(0.1, 0.03, 0.08, 1)
+polygon = PackedVector2Array(10, 0, -4, -7, -1, 0, -4, 7)
+
+[node name="EyePolygon" type="Polygon2D" parent="VisualRoot"]
+color = Color(1, 0.85, 0.9, 1)
+polygon = PackedVector2Array(6, 0, 0, -3, -2, 0, 0, 3)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_enemy")

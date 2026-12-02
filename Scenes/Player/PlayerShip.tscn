@@ -3,9 +3,13 @@
 [ext_resource type="Script" path="res://Scripts/Player/PlayerShip.cs" id="1_ship"]
 [ext_resource type="Script" path="res://Scripts/Combat/WeaponController.cs" id="2_weapon"]
 [ext_resource type="Resource" path="res://Resources/Weapons/BasicBlaster.tres" id="3_blaster"]
+[ext_resource type="Script" path="res://Scripts/Combat/HealthComponent.cs" id="4_health"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_player"]
 radius = 18.0
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_hurtbox"]
+radius = 16.0
 
 [node name="PlayerShip" type="CharacterBody2D"]
 collision_layer = 1
@@ -38,5 +42,17 @@ shape = SubResource("CircleShape2D_player")
 [node name="WeaponController" type="Node2D" parent="."]
 script = ExtResource("2_weapon")
 PrimaryWeapon = ExtResource("3_blaster")
+
+[node name="HealthComponent" type="Node" parent="."]
+script = ExtResource("4_health")
+MaxHealth = 100.0
+
+[node name="Hurtbox" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 10
+monitorable = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox"]
+shape = SubResource("CircleShape2D_hurtbox")
 
 

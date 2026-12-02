@@ -11,7 +11,10 @@
 [ext_resource type="Script" path="res://Scripts/Combat/BulletPool.cs" id="9_bulletpool"]
 [ext_resource type="PackedScene" path="res://Scenes/Combat/Bullet.tscn" id="10_bullet"]
 [ext_resource type="Script" path="res://Scripts/Combat/SpatialGrid2D.cs" id="11_grid"]
-[ext_resource type="PackedScene" path="res://Scenes/Combat/TestTarget.tscn" id="12_target"]
+[ext_resource type="Script" path="res://Scripts/Enemies/EnemyPool.cs" id="12_enemypool"]
+[ext_resource type="PackedScene" path="res://Scenes/Enemies/Enemy.tscn" id="13_enemy"]
+[ext_resource type="Script" path="res://Scripts/Enemies/WaveSpawner.cs" id="14_spawner"]
+[ext_resource type="Resource" path="res://Resources/Enemies/KamikazeDrone.tres" id="15_kamikaze"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_space"]
 shader = ExtResource("2_shader")
@@ -40,28 +43,22 @@ CameraPath = NodePath("../../FollowCamera")
 
 [node name="WorldRoot" type="Node2D" parent="."]
 
+[node name="EnemyPool" type="Node2D" parent="WorldRoot"]
+script = ExtResource("12_enemypool")
+EnemyScene = ExtResource("13_enemy")
+
 [node name="BulletPool" type="Node2D" parent="WorldRoot"]
 script = ExtResource("9_bulletpool")
 BulletScene = ExtResource("10_bullet")
-
-[node name="TestTargets" type="Node2D" parent="WorldRoot"]
-
-[node name="TestTarget1" parent="WorldRoot/TestTargets" instance=ExtResource("12_target")]
-position = Vector2(-210, -260)
-
-[node name="TestTarget2" parent="WorldRoot/TestTargets" instance=ExtResource("12_target")]
-position = Vector2(240, -190)
-
-[node name="TestTarget3" parent="WorldRoot/TestTargets" instance=ExtResource("12_target")]
-position = Vector2(-240, 230)
-
-[node name="TestTarget4" parent="WorldRoot/TestTargets" instance=ExtResource("12_target")]
-position = Vector2(210, 280)
 
 [node name="PlayerShip" parent="WorldRoot" instance=ExtResource("4_player")]
 
 [node name="SpatialGrid2D" type="Node" parent="."]
 script = ExtResource("11_grid")
+
+[node name="WaveSpawner" type="Node" parent="."]
+script = ExtResource("14_spawner")
+InitialEnemy = ExtResource("15_kamikaze")
 
 [node name="FollowCamera" type="Camera2D" parent="."]
 script = ExtResource("5_camera")

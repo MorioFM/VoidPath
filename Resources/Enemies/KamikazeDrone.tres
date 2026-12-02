@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/EnemyData.cs" id="1_enemydata"]
+
+[resource]
+script = ExtResource("1_enemydata")
+Id = "kamikaze_drone"
+DisplayName = "Дрон-камикадзе"
+MaxHealth = 30.0
+MoveSpeed = 185.0
+ContactDamage = 12.0
+SeparationRadius = 44.0
+SeparationStrength = 220.0
+XpValue = 1
+BodyColor = Color(1, 0.22, 0.45, 1)
+VisualScale = 1.0

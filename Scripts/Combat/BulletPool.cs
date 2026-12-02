@@ -96,6 +96,20 @@ public partial class BulletPool : Node2D, IOriginShiftable
         }
     }
 
+    public void ResetPool()
+    {
+        _pendingReturn.Clear();
+
+        for (int i = _activeList.Count - 1; i >= 0; i--)
+        {
+            Bullet bullet = _activeList[i];
+            bullet.DeactivateImmediate();
+            _freeStack.Push(bullet);
+        }
+
+        _activeList.Clear();
+    }
+
     private void FlushPendingReturns()
     {
         int count = _pendingReturn.Count;
