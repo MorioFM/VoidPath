@@ -74,3 +74,4 @@ public partial class RunSummaryMenu : Control
     private void OnHubPressed() => ReturnToHubRequested?.Invoke();
     private void OnRetryPressed() => RetryRequested?.Invoke();
 }
+

@@ -25,3 +25,4 @@ public partial class ShipData : Resource
     [Export] public WeaponData? StartingWeapon { get; set; }
     [Export] public Color AccentColor { get; set; } = new(0f, 0.94f, 1f, 1f);
 }
+

@@ -34,3 +34,4 @@ public partial class MetaUpgradeData : Resource
         return BaseCost + currentLevel * CostStep;
     }
 }
+

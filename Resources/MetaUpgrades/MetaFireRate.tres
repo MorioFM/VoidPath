@@ -13,3 +13,4 @@ MaxLevel = 5
 BaseCost = 20
 CostStep = 20
 AccentColor = Color(0, 0.94, 1, 1)
+

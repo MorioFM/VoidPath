@@ -17,3 +17,4 @@ StartingShield = 0.0
 MagnetRadius = 165.0
 StartingWeapon = ExtResource("2_wpn")
 AccentColor = Color(1, 0.28, 0.72, 1)
+

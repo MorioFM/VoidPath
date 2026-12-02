@@ -14,7 +14,7 @@
 [ext_resource type="Script" uid="uid://drg1w65i4lh1m" path="res://Scripts/Enemies/EnemyPool.cs" id="12_enemypool"]
 [ext_resource type="PackedScene" path="res://Scenes/Enemies/Enemy.tscn" id="13_enemy"]
 [ext_resource type="Script" uid="uid://41h4jqasxkyc" path="res://Scripts/Enemies/WaveSpawner.cs" id="14_spawner"]
-[ext_resource type="Resource" path="res://Resources/Waves/DefaultRunConfig.tres" id="15_runconfig"]
+[ext_resource type="Resource" uid="uid://b1xdk751d75ed" path="res://Resources/Waves/DefaultRunConfig.tres" id="15_runconfig"]
 [ext_resource type="Script" uid="uid://cdw25pcqhjppp" path="res://Scripts/Pickups/XpCrystalPool.cs" id="16_xppool"]
 [ext_resource type="PackedScene" path="res://Scenes/Pickups/XpCrystal.tscn" id="17_crystal"]
 [ext_resource type="Script" uid="uid://bmc45qevd12k8" path="res://Scripts/Managers/UpgradeManager.cs" id="18_upmgr"]
@@ -30,7 +30,7 @@
 [ext_resource type="Resource" path="res://Resources/Upgrades/WeaponFan.tres" id="30_wup2"]
 [ext_resource type="Resource" path="res://Resources/Upgrades/WeaponMissiles.tres" id="31_wup3"]
 [ext_resource type="Resource" path="res://Resources/Upgrades/WeaponOrbital.tres" id="32_wup4"]
-[ext_resource type="Script" path="res://Scripts/Managers/SaveManager.cs" id="33_savemgr"]
+[ext_resource type="Script" uid="uid://bnbessajtsuka" path="res://Scripts/Managers/SaveManager.cs" id="33_savemgr"]
 [ext_resource type="Resource" path="res://Resources/Ships/VanguardShip.tres" id="34_ship1"]
 [ext_resource type="Resource" path="res://Resources/Ships/InterceptorShip.tres" id="35_ship2"]
 [ext_resource type="Resource" path="res://Resources/Ships/BastionShip.tres" id="36_ship3"]
@@ -116,7 +116,7 @@ RunConfig = ExtResource("15_runconfig")
 script = ExtResource("26_gamemgr")
 RunConfig = ExtResource("15_runconfig")
 
-[node name="SaveManager" type="Node" parent="."]
+[node name="SaveManager" type="Node" parent="." unique_id=530307228]
 script = ExtResource("33_savemgr")
 AvailableShips = [ExtResource("34_ship1"), ExtResource("35_ship2"), ExtResource("36_ship3")]
 MetaUpgrades = [ExtResource("37_mu1"), ExtResource("38_mu2"), ExtResource("39_mu3"), ExtResource("40_mu4"), ExtResource("41_mu5")]
@@ -245,8 +245,8 @@ horizontal_alignment = 1
 [node name="UpgradeMenu" parent="UILayer/SafeAreaContainer" unique_id=918076437 instance=ExtResource("19_upmenu")]
 layout_mode = 1
 
-[node name="RunSummaryMenu" parent="UILayer/SafeAreaContainer" instance=ExtResource("43_summary")]
+[node name="RunSummaryMenu" parent="UILayer/SafeAreaContainer" unique_id=695541680 instance=ExtResource("43_summary")]
 layout_mode = 1
 
-[node name="HubMenu" parent="UILayer/SafeAreaContainer" instance=ExtResource("42_hubmenu")]
+[node name="HubMenu" parent="UILayer/SafeAreaContainer" unique_id=1272888945 instance=ExtResource("42_hubmenu")]
 layout_mode = 1
