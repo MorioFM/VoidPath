@@ -92,3 +92,4 @@ public partial class PlayerShip : CharacterBody2D
         }
     }
 }
+

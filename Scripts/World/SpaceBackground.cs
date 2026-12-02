@@ -169,3 +169,4 @@ public partial class SpaceBackground : ColorRect
         return ImageTexture.CreateFromImage(img);
     }
 }
+

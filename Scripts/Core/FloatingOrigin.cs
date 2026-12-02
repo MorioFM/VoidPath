@@ -62,3 +62,4 @@ public partial class FloatingOrigin : Node
         OriginShifted?.Invoke(shift);
     }
 }
+

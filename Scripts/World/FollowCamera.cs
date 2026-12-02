@@ -43,3 +43,4 @@ public partial class FollowCamera : Camera2D
         GlobalPosition -= shift;
     }
 }
+
