@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ShipData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/ShipData.cs" id="1_ship"]
+[ext_resource type="Resource" path="res://Resources/Weapons/FanCannon.tres" id="2_wpn"]
+
+[resource]
+script = ExtResource("1_ship")
+Id = "interceptor"
+DisplayName = "Перехватчик"
+Description = "Быстрый и скорострельный (+20% темп огня). Оружие: Веерный залп."
+UnlockCost = 60
+BaseMaxHealth = 80.0
+MoveSpeed = 505.0
+DamageMultiplier = 1.0
+FireRateMultiplier = 1.2
+StartingShield = 0.0
+MagnetRadius = 165.0
+StartingWeapon = ExtResource("2_wpn")
+AccentColor = Color(1, 0.28, 0.72, 1)

@@ -30,6 +30,17 @@
 [ext_resource type="Resource" path="res://Resources/Upgrades/WeaponFan.tres" id="30_wup2"]
 [ext_resource type="Resource" path="res://Resources/Upgrades/WeaponMissiles.tres" id="31_wup3"]
 [ext_resource type="Resource" path="res://Resources/Upgrades/WeaponOrbital.tres" id="32_wup4"]
+[ext_resource type="Script" path="res://Scripts/Managers/SaveManager.cs" id="33_savemgr"]
+[ext_resource type="Resource" path="res://Resources/Ships/VanguardShip.tres" id="34_ship1"]
+[ext_resource type="Resource" path="res://Resources/Ships/InterceptorShip.tres" id="35_ship2"]
+[ext_resource type="Resource" path="res://Resources/Ships/BastionShip.tres" id="36_ship3"]
+[ext_resource type="Resource" path="res://Resources/MetaUpgrades/MetaHull.tres" id="37_mu1"]
+[ext_resource type="Resource" path="res://Resources/MetaUpgrades/MetaDamage.tres" id="38_mu2"]
+[ext_resource type="Resource" path="res://Resources/MetaUpgrades/MetaFireRate.tres" id="39_mu3"]
+[ext_resource type="Resource" path="res://Resources/MetaUpgrades/MetaShield.tres" id="40_mu4"]
+[ext_resource type="Resource" path="res://Resources/MetaUpgrades/MetaGreed.tres" id="41_mu5"]
+[ext_resource type="PackedScene" path="res://Scenes/UI/HubMenu.tscn" id="42_hubmenu"]
+[ext_resource type="PackedScene" path="res://Scenes/UI/RunSummaryMenu.tscn" id="43_summary"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_space"]
 shader = ExtResource("2_shader")
@@ -67,6 +78,7 @@ script = ExtResource("1_main")
 layer = -100
 
 [node name="SpaceBackground" type="ColorRect" parent="BackgroundLayer" unique_id=1851687275]
+process_mode = 3
 material = SubResource("ShaderMaterial_space")
 anchors_preset = 15
 anchor_right = 1.0
@@ -103,6 +115,11 @@ RunConfig = ExtResource("15_runconfig")
 [node name="GameManager" type="Node" parent="." unique_id=1056491026]
 script = ExtResource("26_gamemgr")
 RunConfig = ExtResource("15_runconfig")
+
+[node name="SaveManager" type="Node" parent="."]
+script = ExtResource("33_savemgr")
+AvailableShips = [ExtResource("34_ship1"), ExtResource("35_ship2"), ExtResource("36_ship3")]
+MetaUpgrades = [ExtResource("37_mu1"), ExtResource("38_mu2"), ExtResource("39_mu3"), ExtResource("40_mu4"), ExtResource("41_mu5")]
 
 [node name="UpgradeManager" type="Node" parent="." unique_id=1202044709]
 script = ExtResource("18_upmgr")
@@ -226,4 +243,10 @@ theme_override_font_sizes/font_size = 24
 horizontal_alignment = 1
 
 [node name="UpgradeMenu" parent="UILayer/SafeAreaContainer" unique_id=918076437 instance=ExtResource("19_upmenu")]
+layout_mode = 1
+
+[node name="RunSummaryMenu" parent="UILayer/SafeAreaContainer" instance=ExtResource("43_summary")]
+layout_mode = 1
+
+[node name="HubMenu" parent="UILayer/SafeAreaContainer" instance=ExtResource("42_hubmenu")]
 layout_mode = 1

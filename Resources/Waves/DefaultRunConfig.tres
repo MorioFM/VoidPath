@@ -15,8 +15,10 @@
 
 [resource]
 script = ExtResource("1_rc")
-RunDurationSeconds = 25.0
-EliteSpawnTimes = PackedFloat32Array(10, 10, 10)
+RunDurationSeconds = 900.0
+MidBossTimeSeconds = 450.0
+EliteSpawnTimes = PackedFloat32Array(180, 450, 690)
+MaxActiveEnemies = 250
 KamikazeEnemy = ExtResource("2_e1")
 ShooterEnemy = ExtResource("3_e2")
 TankEnemy = ExtResource("4_e3")

@@ -13,13 +13,12 @@ using VoidPath.World;
 namespace VoidPath.Core;
 
 /// <summary>
-/// Корневой узел арены. Связывает игрока, пулы, GameManager, WaveSpawner, прогрессию, босса и UI.
+/// Корневой узел игры. Управляет переходами между хабом, забегом, экраном итогов и всеми менеджерами.
 /// </summary>
 public partial class Main : Node2D
 {
     private static readonly Color EliteBannerColor = new(1f, 0.82f, 0.2f, 1f);
     private static readonly Color BossBannerColor = new(1f, 0.25f, 0.48f, 1f);
-    private static readonly Color VictoryBannerColor = new(0.25f, 1f, 0.65f, 1f);
 
     private PlayerShip? _player;
     private FloatingJoystick? _joystick;
@@ -30,11 +29,15 @@ public partial class Main : Node2D
     private XpCrystalPool? _crystalPool;
     private WaveSpawner? _waveSpawner;
     private GameManager? _gameManager;
+    private SaveManager? _saveManager;
     private UpgradeManager? _upgradeManager;
     private UpgradeMenu? _upgradeMenu;
+    private HubMenu? _hubMenu;
+    private RunSummaryMenu? _runSummaryMenu;
     private SpatialGrid2D? _targetGrid;
     private FollowCamera? _camera;
 
+    private Control? _hudMargin;
     private Label? _hudLabel;
     private Label? _timerLabel;
     private Label? _levelLabel;
@@ -49,7 +52,6 @@ public partial class Main : Node2D
     private ulong _runSeed = 20261202UL;
     private float _hudTimer;
     private float _bannerTimer;
-    private float _restartTimer = -1f;
 
     public override void _Ready()
     {
@@ -62,11 +64,15 @@ public partial class Main : Node2D
         _crystalPool = GetNodeOrNull<XpCrystalPool>("WorldRoot/XpCrystalPool");
         _waveSpawner = GetNodeOrNull<WaveSpawner>("WaveSpawner");
         _gameManager = GetNodeOrNull<GameManager>("GameManager");
+        _saveManager = GetNodeOrNull<SaveManager>("SaveManager");
         _upgradeManager = GetNodeOrNull<UpgradeManager>("UpgradeManager");
         _upgradeMenu = GetNodeOrNull<UpgradeMenu>("UILayer/SafeAreaContainer/UpgradeMenu");
+        _hubMenu = GetNodeOrNull<HubMenu>("UILayer/SafeAreaContainer/HubMenu");
+        _runSummaryMenu = GetNodeOrNull<RunSummaryMenu>("UILayer/SafeAreaContainer/RunSummaryMenu");
         _targetGrid = GetNodeOrNull<SpatialGrid2D>("SpatialGrid2D");
         _camera = GetNodeOrNull<FollowCamera>("FollowCamera");
 
+        _hudMargin = GetNodeOrNull<Control>("UILayer/SafeAreaContainer/HudMargin");
         _hudLabel = GetNodeOrNull<Label>("UILayer/SafeAreaContainer/HudMargin/HudVBox/HudRow/HudLabel");
         _timerLabel = GetNodeOrNull<Label>("UILayer/SafeAreaContainer/HudMargin/HudVBox/HudRow/TimerLabel");
         _levelLabel = GetNodeOrNull<Label>("UILayer/SafeAreaContainer/HudMargin/HudVBox/HudRow/LevelLabel");
@@ -117,9 +123,25 @@ public partial class Main : Node2D
 
         if (_gameManager != null)
         {
-            _gameManager.StartRun(_runSeed);
             _gameManager.BossPhaseStarted += OnBossPhaseStarted;
             _gameManager.RunEnded += OnRunEnded;
+        }
+
+        if (_saveManager != null)
+        {
+            _saveManager.SaveChanged += OnSaveChanged;
+        }
+
+        if (_hubMenu != null && _saveManager != null)
+        {
+            _hubMenu.Initialize(_saveManager);
+            _hubMenu.StartRunRequested += StartNewRun;
+        }
+
+        if (_runSummaryMenu != null)
+        {
+            _runSummaryMenu.ReturnToHubRequested += EnterHub;
+            _runSummaryMenu.RetryRequested += StartNewRun;
         }
 
         if (_joystick != null && _player != null)
@@ -137,7 +159,7 @@ public partial class Main : Node2D
             _player.PlayerDied += OnPlayerDied;
         }
 
-        UpdateHudText();
+        EnterHub();
     }
 
     public override void _ExitTree()
@@ -191,6 +213,22 @@ public partial class Main : Node2D
             _gameManager.BossPhaseStarted -= OnBossPhaseStarted;
             _gameManager.RunEnded -= OnRunEnded;
         }
+
+        if (_saveManager != null && IsInstanceValid(_saveManager))
+        {
+            _saveManager.SaveChanged -= OnSaveChanged;
+        }
+
+        if (_hubMenu != null && IsInstanceValid(_hubMenu))
+        {
+            _hubMenu.StartRunRequested -= StartNewRun;
+        }
+
+        if (_runSummaryMenu != null && IsInstanceValid(_runSummaryMenu))
+        {
+            _runSummaryMenu.ReturnToHubRequested -= EnterHub;
+            _runSummaryMenu.RetryRequested -= StartNewRun;
+        }
     }
 
     public override void _Process(double delta)
@@ -206,20 +244,89 @@ public partial class Main : Node2D
             }
         }
 
-        if (_restartTimer > 0f)
-        {
-            _restartTimer -= dt;
-            if (_restartTimer <= 0f)
-            {
-                RestartRun();
-            }
-        }
-
         _hudTimer += dt;
         if (_hudTimer >= 0.25f)
         {
             _hudTimer = 0f;
             UpdateHudText();
+        }
+    }
+
+    private void EnterHub()
+    {
+        GetTree().Paused = true;
+        _joystick?.ResetStick();
+        _upgradeMenu?.HideMenu();
+        _runSummaryMenu?.HideSummary();
+        if (_hudMargin != null) _hudMargin.Visible = false;
+        if (_bossBox != null) _bossBox.Visible = false;
+        if (_bannerLabel != null) _bannerLabel.Visible = false;
+
+        _enemyPool?.ResetPool();
+        _bulletPool?.ResetPool();
+        _crystalPool?.ResetPool();
+
+        ApplyShipPreview();
+        _hubMenu?.ShowHub();
+    }
+
+    private void StartNewRun()
+    {
+        _bannerTimer = 0f;
+        if (_bannerLabel != null) _bannerLabel.Visible = false;
+        if (_bossBox != null) _bossBox.Visible = false;
+        if (_hudMargin != null) _hudMargin.Visible = true;
+
+        _hubMenu?.HideHub();
+        _runSummaryMenu?.HideSummary();
+        _upgradeMenu?.HideMenu();
+
+        _enemyPool?.ResetPool();
+        _bulletPool?.ResetPool();
+        _crystalPool?.ResetPool();
+
+        if (_player != null)
+        {
+            _player.GlobalPosition = Vector2.Zero;
+            _player.ResetShip(_saveManager?.GetSelectedShip(), _saveManager);
+            _crystalPool?.SetMagnetRadius(_player.Stats.MagnetRadius);
+        }
+
+        if (_camera != null)
+        {
+            _camera.GlobalPosition = Vector2.Zero;
+        }
+
+        _runSeed = Time.GetTicksUsec() ^ (_runSeed * 1664525UL + 1013904223UL);
+        _upgradeManager?.Reset(_runSeed);
+        _waveSpawner?.Reset(_runSeed);
+        _gameManager?.StartRun(_runSeed);
+
+        _joystick?.ResetStick();
+        GetTree().Paused = false;
+        UpdateHudText();
+    }
+
+    private void OnSaveChanged()
+    {
+        if (_hubMenu != null && _hubMenu.Visible)
+        {
+            ApplyShipPreview();
+        }
+    }
+
+    private void ApplyShipPreview()
+    {
+        if (_player == null)
+        {
+            return;
+        }
+
+        _player.GlobalPosition = Vector2.Zero;
+        _player.ResetShip(_saveManager?.GetSelectedShip(), _saveManager);
+        if (_camera != null)
+        {
+            _camera.GlobalPosition = Vector2.Zero;
         }
     }
 
@@ -346,23 +453,18 @@ public partial class Main : Node2D
 
     private void OnRunEnded(bool victory)
     {
-        GetTree().Paused = false;
+        _joystick?.ResetStick();
+        GetTree().Paused = true;
         _upgradeMenu?.HideMenu();
         _waveSpawner?.SetSpawningEnabled(false);
 
-        if (victory)
-        {
-            _enemyPool?.ResetPool();
-            _bulletPool?.ResetPool();
-            ShowBanner("ПОБЕДА! БОСС ПОВЕРЖЕН!", VictoryBannerColor, 2.5f);
-            _restartTimer = 2.6f;
-        }
-        else
-        {
-            ShowBanner("КОРАБЛЬ УНИЧТОЖЕН — ПЕРЕЗАПУСК...", BossBannerColor, 1.8f);
-            _restartTimer = 1.8f;
-        }
+        float elapsed = _gameManager?.ElapsedTime ?? 0f;
+        int kills = _enemyPool?.KillCount ?? 0;
+        int level = _upgradeManager?.Level ?? 1;
+        int earned = _saveManager?.RecordRunResult(victory, elapsed, kills) ?? 0;
+        int total = _saveManager?.VoidShards ?? 0;
 
+        _runSummaryMenu?.ShowSummary(victory, elapsed, kills, level, earned, total);
         UpdateHudText();
     }
 
@@ -377,38 +479,6 @@ public partial class Main : Node2D
         _bannerLabel.AddThemeColorOverride("font_color", color);
         _bannerLabel.Visible = true;
         _bannerTimer = duration;
-    }
-
-    private void RestartRun()
-    {
-        GetTree().Paused = false;
-        _restartTimer = -1f;
-        _bannerTimer = 0f;
-        if (_bannerLabel != null) _bannerLabel.Visible = false;
-        if (_bossBox != null) _bossBox.Visible = false;
-
-        _enemyPool?.ResetPool();
-        _bulletPool?.ResetPool();
-        _crystalPool?.ResetPool();
-        _upgradeMenu?.HideMenu();
-
-        if (_player != null)
-        {
-            _player.GlobalPosition = Vector2.Zero;
-            _player.ResetShip();
-            _crystalPool?.SetMagnetRadius(_player.Stats.MagnetRadius);
-        }
-
-        if (_camera != null)
-        {
-            _camera.GlobalPosition = Vector2.Zero;
-        }
-
-        _runSeed++;
-        _upgradeManager?.Reset(_runSeed);
-        _waveSpawner?.Reset(_runSeed);
-        _gameManager?.StartRun(_runSeed);
-        UpdateHudText();
     }
 
     private void UpdateHudText()

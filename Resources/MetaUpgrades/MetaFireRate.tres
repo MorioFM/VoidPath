@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="MetaUpgradeData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/MetaUpgradeData.cs" id="1_mu"]
+
+[resource]
+script = ExtResource("1_mu")
+Id = "meta_firerate"
+Title = "Ускоритель цикла"
+Description = "+7% к скорострельности за уровень"
+StatType = 2
+ValuePerLevel = 0.07
+MaxLevel = 5
+BaseCost = 20
+CostStep = 20
+AccentColor = Color(0, 0.94, 1, 1)

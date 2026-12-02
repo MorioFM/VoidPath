@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="MetaUpgradeData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/MetaUpgradeData.cs" id="1_mu"]
+
+[resource]
+script = ExtResource("1_mu")
+Id = "meta_greed"
+Title = "Резонатор Пустоты"
+Description = "+15% к Осколкам пустоты за забег"
+StatType = 6
+ValuePerLevel = 0.15
+MaxLevel = 5
+BaseCost = 18
+CostStep = 18
+AccentColor = Color(0.85, 0.45, 1, 1)

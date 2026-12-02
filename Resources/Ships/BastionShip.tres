@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ShipData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/ShipData.cs" id="1_ship"]
+[ext_resource type="Resource" path="res://Resources/Weapons/OrbitalBlades.tres" id="2_wpn"]
+
+[resource]
+script = ExtResource("1_ship")
+Id = "bastion"
+DisplayName = "Бастион"
+Description = "Тяжёлый крейсер со щитом (+15% урон, 35 щита). Оружие: Орбитальные клинки."
+UnlockCost = 120
+BaseMaxHealth = 145.0
+MoveSpeed = 375.0
+DamageMultiplier = 1.15
+FireRateMultiplier = 1.0
+StartingShield = 35.0
+MagnetRadius = 155.0
+StartingWeapon = ExtResource("2_wpn")
+AccentColor = Color(0.25, 1, 0.65, 1)

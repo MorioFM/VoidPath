@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using Godot;
 using VoidPath.Combat;
 using VoidPath.Enemies;
+using VoidPath.Managers;
+using VoidPath.Resources;
 
 namespace VoidPath.Player;
 
@@ -22,9 +24,12 @@ public partial class PlayerShip : CharacterBody2D, IDamageable
 
     public event Action? PlayerDied;
 
-    private static readonly Color NormalFrameColor = new(0f, 0.94f, 1f, 1f);
     private static readonly Color HitFrameColor = new(1f, 0.25f, 0.45f, 1f);
     private static readonly Color ShieldColor = new(0.3f, 0.82f, 1f, 0.7f);
+
+    private Color _normalFrameColor = new(0f, 0.94f, 1f, 1f);
+    private float _currentBaseMaxHealth = 100f;
+    private float _currentBaseMoveSpeed = 430f;
 
     private Node2D? _visualRoot;
     private Polygon2D? _thrusterGlow;
@@ -110,23 +115,82 @@ public partial class PlayerShip : CharacterBody2D, IDamageable
         QueueRedraw();
     }
 
-    public void ResetShip()
+    public void ResetShip(ShipData? ship = null, SaveManager? saveManager = null)
     {
         Stats.Reset();
-        CurrentShield = 0f;
+        _currentBaseMaxHealth = ship?.BaseMaxHealth ?? BaseMaxHealth;
+        _currentBaseMoveSpeed = ship?.MoveSpeed ?? MoveSpeed;
+        _normalFrameColor = ship?.AccentColor ?? new Color(0f, 0.94f, 1f, 1f);
+
+        if (ship != null)
+        {
+            Stats.DamageMultiplier = ship.DamageMultiplier;
+            Stats.FireRateMultiplier = ship.FireRateMultiplier;
+            Stats.MagnetRadius = ship.MagnetRadius;
+            Stats.MaxShield = ship.StartingShield;
+
+            if (_weaponController != null && ship.StartingWeapon != null)
+            {
+                _weaponController.PrimaryWeapon = ship.StartingWeapon;
+            }
+        }
+
+        if (saveManager != null)
+        {
+            MetaUpgradeData[] metas = saveManager.MetaUpgrades;
+            for (int i = 0; i < metas.Length; i++)
+            {
+                MetaUpgradeData mu = metas[i];
+                if (mu == null)
+                {
+                    continue;
+                }
+
+                int lvl = saveManager.GetMetaUpgradeLevel(mu.Id);
+                if (lvl <= 0)
+                {
+                    continue;
+                }
+
+                float bonus = lvl * mu.ValuePerLevel;
+                switch (mu.StatType)
+                {
+                    case MetaStatType.MaxHealthFlat:
+                        _currentBaseMaxHealth += bonus;
+                        break;
+                    case MetaStatType.DamagePercent:
+                        Stats.DamageMultiplier += bonus;
+                        break;
+                    case MetaStatType.FireRatePercent:
+                        Stats.FireRateMultiplier += bonus;
+                        break;
+                    case MetaStatType.MoveSpeedPercent:
+                        Stats.MoveSpeedMultiplier += bonus;
+                        break;
+                    case MetaStatType.MagnetFlat:
+                        Stats.MagnetRadius += bonus;
+                        break;
+                    case MetaStatType.StartingShieldFlat:
+                        Stats.MaxShield += bonus;
+                        break;
+                }
+            }
+        }
+
+        CurrentShield = Stats.MaxShield;
         _shieldRechargeTimer = 0f;
         _overlappingEnemies.Clear();
         _invulnTimer = 0f;
         _hitFlashTimer = 0f;
         Velocity = Vector2.Zero;
         Visible = true;
-        _health?.Reset(BaseMaxHealth);
+        _health?.Reset(_currentBaseMaxHealth);
         _weaponController?.ResetWeapons();
         _weaponController?.ResetCooldown();
 
         if (_outerFrame != null)
         {
-            _outerFrame.Color = NormalFrameColor;
+            _outerFrame.Color = _normalFrameColor;
         }
 
         _weaponController?.SetPhysicsProcess(true);
@@ -166,7 +230,7 @@ public partial class PlayerShip : CharacterBody2D, IDamageable
             input = Input.GetVector("ui_left", "ui_right", "ui_up", "ui_down");
         }
 
-        float effectiveMoveSpeed = MoveSpeed * Stats.MoveSpeedMultiplier;
+        float effectiveMoveSpeed = _currentBaseMoveSpeed * Stats.MoveSpeedMultiplier;
         Vector2 velocity = Velocity;
         if (input.LengthSquared() > 0.0001f)
         {
@@ -299,7 +363,7 @@ public partial class PlayerShip : CharacterBody2D, IDamageable
             _hitFlashTimer -= dt;
             if (_hitFlashTimer <= 0f && _outerFrame != null)
             {
-                _outerFrame.Color = NormalFrameColor;
+                _outerFrame.Color = _normalFrameColor;
             }
         }
 

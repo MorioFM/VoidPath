@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="MetaUpgradeData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/MetaUpgradeData.cs" id="1_mu"]
+
+[resource]
+script = ExtResource("1_mu")
+Id = "meta_shield"
+Title = "Генератор барьера"
+Description = "+10 стартового щита за уровень"
+StatType = 5
+ValuePerLevel = 10.0
+MaxLevel = 5
+BaseCost = 25
+CostStep = 20
+AccentColor = Color(0.35, 0.78, 1, 1)
