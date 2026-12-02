@@ -23,3 +23,4 @@ ProjectileDamage = 16.0
 ProjectileColor = Color(1, 0.25, 0.65, 1)
 SpawnedEnemy = ExtResource("2_minion")
 SpawnCount = 4
+

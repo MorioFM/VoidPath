@@ -87,3 +87,4 @@ public partial class GameManager : Node
         StateChanged?.Invoke(State);
     }
 }
+

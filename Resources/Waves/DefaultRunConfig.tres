@@ -1,6 +1,6 @@
-[gd_resource type="Resource" script_class="RunConfigData" load_steps=13 format=3]
+[gd_resource type="Resource" script_class="RunConfigData" format=3 uid="uid://b1xdk751d75ed"]
 
-[ext_resource type="Script" path="res://Scripts/Resources/RunConfigData.cs" id="1_rc"]
+[ext_resource type="Script" uid="uid://bm6l0s1qadom1" path="res://Scripts/Resources/RunConfigData.cs" id="1_rc"]
 [ext_resource type="Resource" path="res://Resources/Enemies/KamikazeDrone.tres" id="2_e1"]
 [ext_resource type="Resource" path="res://Resources/Enemies/ShooterDrone.tres" id="3_e2"]
 [ext_resource type="Resource" path="res://Resources/Enemies/TankEnemy.tres" id="4_e3"]
@@ -15,10 +15,8 @@
 
 [resource]
 script = ExtResource("1_rc")
-RunDurationSeconds = 900.0
-MidBossTimeSeconds = 450.0
-EliteSpawnTimes = PackedFloat32Array(180, 450, 690)
-MaxActiveEnemies = 250
+RunDurationSeconds = 25.0
+EliteSpawnTimes = PackedFloat32Array(10, 10, 10)
 KamikazeEnemy = ExtResource("2_e1")
 ShooterEnemy = ExtResource("3_e2")
 TankEnemy = ExtResource("4_e3")

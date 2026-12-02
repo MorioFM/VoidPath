@@ -25,3 +25,4 @@ public partial class RunConfigData : Resource
     [ExportGroup("Wave Stages")]
     [Export] public WaveStageData[] Stages { get; set; } = Array.Empty<WaveStageData>();
 }
+

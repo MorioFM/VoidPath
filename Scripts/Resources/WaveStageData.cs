@@ -20,3 +20,4 @@ public partial class WaveStageData : Resource
     [Export] public float TankWeight { get; set; } = 0f;
     [Export] public float SpawnerWeight { get; set; } = 0f;
 }
+

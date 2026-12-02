@@ -1,23 +1,23 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://cp2mfvwajjpl3"]
 
-[ext_resource type="Script" path="res://Scripts/Core/Main.cs" id="1_main"]
-[ext_resource type="Shader" path="res://Assets/Shaders/space_parallax.gdshader" id="2_shader"]
-[ext_resource type="Script" path="res://Scripts/World/SpaceBackground.cs" id="3_bg"]
+[ext_resource type="Script" uid="uid://saq44nifvkf2" path="res://Scripts/Core/Main.cs" id="1_main"]
+[ext_resource type="Shader" uid="uid://dsbaqiavocyfp" path="res://Assets/Shaders/space_parallax.gdshader" id="2_shader"]
+[ext_resource type="Script" uid="uid://bxltebis3gbr" path="res://Scripts/World/SpaceBackground.cs" id="3_bg"]
 [ext_resource type="PackedScene" path="res://Scenes/Player/PlayerShip.tscn" id="4_player"]
-[ext_resource type="Script" path="res://Scripts/World/FollowCamera.cs" id="5_camera"]
-[ext_resource type="Script" path="res://Scripts/Core/FloatingOrigin.cs" id="6_origin"]
-[ext_resource type="Script" path="res://Scripts/UI/FloatingJoystick.cs" id="7_joystick"]
-[ext_resource type="Script" path="res://Scripts/UI/SafeAreaContainer.cs" id="8_safearea"]
-[ext_resource type="Script" path="res://Scripts/Combat/BulletPool.cs" id="9_bulletpool"]
+[ext_resource type="Script" uid="uid://c3es84hhu03vr" path="res://Scripts/World/FollowCamera.cs" id="5_camera"]
+[ext_resource type="Script" uid="uid://kax2t721scrd" path="res://Scripts/Core/FloatingOrigin.cs" id="6_origin"]
+[ext_resource type="Script" uid="uid://f0kbyaqqjx8p" path="res://Scripts/UI/FloatingJoystick.cs" id="7_joystick"]
+[ext_resource type="Script" uid="uid://bstb1g4pqtms" path="res://Scripts/UI/SafeAreaContainer.cs" id="8_safearea"]
+[ext_resource type="Script" uid="uid://biqfnrvduieoe" path="res://Scripts/Combat/BulletPool.cs" id="9_bulletpool"]
 [ext_resource type="PackedScene" path="res://Scenes/Combat/Bullet.tscn" id="10_bullet"]
-[ext_resource type="Script" path="res://Scripts/Combat/SpatialGrid2D.cs" id="11_grid"]
-[ext_resource type="Script" path="res://Scripts/Enemies/EnemyPool.cs" id="12_enemypool"]
+[ext_resource type="Script" uid="uid://bb56eosrlwrs1" path="res://Scripts/Combat/SpatialGrid2D.cs" id="11_grid"]
+[ext_resource type="Script" uid="uid://drg1w65i4lh1m" path="res://Scripts/Enemies/EnemyPool.cs" id="12_enemypool"]
 [ext_resource type="PackedScene" path="res://Scenes/Enemies/Enemy.tscn" id="13_enemy"]
-[ext_resource type="Script" path="res://Scripts/Enemies/WaveSpawner.cs" id="14_spawner"]
+[ext_resource type="Script" uid="uid://41h4jqasxkyc" path="res://Scripts/Enemies/WaveSpawner.cs" id="14_spawner"]
 [ext_resource type="Resource" path="res://Resources/Waves/DefaultRunConfig.tres" id="15_runconfig"]
-[ext_resource type="Script" path="res://Scripts/Pickups/XpCrystalPool.cs" id="16_xppool"]
+[ext_resource type="Script" uid="uid://cdw25pcqhjppp" path="res://Scripts/Pickups/XpCrystalPool.cs" id="16_xppool"]
 [ext_resource type="PackedScene" path="res://Scenes/Pickups/XpCrystal.tscn" id="17_crystal"]
-[ext_resource type="Script" path="res://Scripts/Managers/UpgradeManager.cs" id="18_upmgr"]
+[ext_resource type="Script" uid="uid://bmc45qevd12k8" path="res://Scripts/Managers/UpgradeManager.cs" id="18_upmgr"]
 [ext_resource type="PackedScene" path="res://Scenes/UI/UpgradeMenu.tscn" id="19_upmenu"]
 [ext_resource type="Resource" path="res://Resources/Upgrades/DamageUp.tres" id="20_up1"]
 [ext_resource type="Resource" path="res://Resources/Upgrades/FireRateUp.tres" id="21_up2"]
@@ -25,7 +25,7 @@
 [ext_resource type="Resource" path="res://Resources/Upgrades/MagnetUp.tres" id="23_up4"]
 [ext_resource type="Resource" path="res://Resources/Upgrades/HullRepairUp.tres" id="24_up5"]
 [ext_resource type="Resource" path="res://Resources/Upgrades/ShieldUp.tres" id="25_up6"]
-[ext_resource type="Script" path="res://Scripts/Managers/GameManager.cs" id="26_gamemgr"]
+[ext_resource type="Script" uid="uid://d4ilr8b0ptoe0" path="res://Scripts/Managers/GameManager.cs" id="26_gamemgr"]
 [ext_resource type="Resource" path="res://Resources/Upgrades/WeaponBlaster.tres" id="29_wup1"]
 [ext_resource type="Resource" path="res://Resources/Upgrades/WeaponFan.tres" id="30_wup2"]
 [ext_resource type="Resource" path="res://Resources/Upgrades/WeaponMissiles.tres" id="31_wup3"]
@@ -60,13 +60,13 @@ corner_radius_top_right = 4
 corner_radius_bottom_right = 4
 corner_radius_bottom_left = 4
 
-[node name="Main" type="Node2D"]
+[node name="Main" type="Node2D" unique_id=151484076]
 script = ExtResource("1_main")
 
-[node name="BackgroundLayer" type="CanvasLayer" parent="."]
+[node name="BackgroundLayer" type="CanvasLayer" parent="." unique_id=953667750]
 layer = -100
 
-[node name="SpaceBackground" type="ColorRect" parent="BackgroundLayer"]
+[node name="SpaceBackground" type="ColorRect" parent="BackgroundLayer" unique_id=1851687275]
 material = SubResource("ShaderMaterial_space")
 anchors_preset = 15
 anchor_right = 1.0
@@ -77,51 +77,51 @@ mouse_filter = 2
 script = ExtResource("3_bg")
 CameraPath = NodePath("../../FollowCamera")
 
-[node name="WorldRoot" type="Node2D" parent="."]
+[node name="WorldRoot" type="Node2D" parent="." unique_id=39691841]
 
-[node name="XpCrystalPool" type="Node2D" parent="WorldRoot"]
+[node name="XpCrystalPool" type="Node2D" parent="WorldRoot" unique_id=180062411]
 script = ExtResource("16_xppool")
 CrystalScene = ExtResource("17_crystal")
 
-[node name="EnemyPool" type="Node2D" parent="WorldRoot"]
+[node name="EnemyPool" type="Node2D" parent="WorldRoot" unique_id=17788199]
 script = ExtResource("12_enemypool")
 EnemyScene = ExtResource("13_enemy")
 
-[node name="BulletPool" type="Node2D" parent="WorldRoot"]
+[node name="BulletPool" type="Node2D" parent="WorldRoot" unique_id=1299948400]
 script = ExtResource("9_bulletpool")
 BulletScene = ExtResource("10_bullet")
 
-[node name="PlayerShip" parent="WorldRoot" instance=ExtResource("4_player")]
+[node name="PlayerShip" parent="WorldRoot" unique_id=744663414 instance=ExtResource("4_player")]
 
-[node name="SpatialGrid2D" type="Node" parent="."]
+[node name="SpatialGrid2D" type="Node" parent="." unique_id=610334684]
 script = ExtResource("11_grid")
 
-[node name="WaveSpawner" type="Node" parent="."]
+[node name="WaveSpawner" type="Node" parent="." unique_id=609569660]
 script = ExtResource("14_spawner")
 RunConfig = ExtResource("15_runconfig")
 
-[node name="GameManager" type="Node" parent="."]
+[node name="GameManager" type="Node" parent="." unique_id=1056491026]
 script = ExtResource("26_gamemgr")
 RunConfig = ExtResource("15_runconfig")
 
-[node name="UpgradeManager" type="Node" parent="."]
+[node name="UpgradeManager" type="Node" parent="." unique_id=1202044709]
 script = ExtResource("18_upmgr")
 AvailableUpgrades = [ExtResource("20_up1"), ExtResource("21_up2"), ExtResource("22_up3"), ExtResource("23_up4"), ExtResource("24_up5"), ExtResource("25_up6"), ExtResource("29_wup1"), ExtResource("30_wup2"), ExtResource("31_wup3"), ExtResource("32_wup4")]
 
-[node name="FollowCamera" type="Camera2D" parent="."]
+[node name="FollowCamera" type="Camera2D" parent="." unique_id=1286517567]
 script = ExtResource("5_camera")
 TargetPath = NodePath("../WorldRoot/PlayerShip")
 
-[node name="FloatingOrigin" type="Node" parent="."]
+[node name="FloatingOrigin" type="Node" parent="." unique_id=1279808706]
 script = ExtResource("6_origin")
 PlayerPath = NodePath("../WorldRoot/PlayerShip")
 WorldRootPath = NodePath("../WorldRoot")
 CameraPath = NodePath("../FollowCamera")
 
-[node name="UILayer" type="CanvasLayer" parent="."]
+[node name="UILayer" type="CanvasLayer" parent="." unique_id=2037536751]
 layer = 10
 
-[node name="FloatingJoystick" type="Control" parent="UILayer"]
+[node name="FloatingJoystick" type="Control" parent="UILayer" unique_id=471007780]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -131,7 +131,7 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("7_joystick")
 
-[node name="SafeAreaContainer" type="Control" parent="UILayer"]
+[node name="SafeAreaContainer" type="Control" parent="UILayer" unique_id=298948971]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -141,7 +141,7 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("8_safearea")
 
-[node name="HudMargin" type="MarginContainer" parent="UILayer/SafeAreaContainer"]
+[node name="HudMargin" type="MarginContainer" parent="UILayer/SafeAreaContainer" unique_id=334398377]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -154,13 +154,13 @@ theme_override_constants/margin_top = 16
 theme_override_constants/margin_right = 20
 theme_override_constants/margin_bottom = 16
 
-[node name="HudVBox" type="VBoxContainer" parent="UILayer/SafeAreaContainer/HudMargin"]
+[node name="HudVBox" type="VBoxContainer" parent="UILayer/SafeAreaContainer/HudMargin" unique_id=718918859]
 layout_mode = 2
 size_flags_vertical = 0
 mouse_filter = 2
 theme_override_constants/separation = 8
 
-[node name="XpBar" type="ProgressBar" parent="UILayer/SafeAreaContainer/HudMargin/HudVBox"]
+[node name="XpBar" type="ProgressBar" parent="UILayer/SafeAreaContainer/HudMargin/HudVBox" unique_id=1080470271]
 custom_minimum_size = Vector2(0, 12)
 layout_mode = 2
 mouse_filter = 2
@@ -169,11 +169,11 @@ theme_override_styles/fill = SubResource("StyleBoxFlat_xp_fill")
 max_value = 10.0
 show_percentage = false
 
-[node name="HudRow" type="HBoxContainer" parent="UILayer/SafeAreaContainer/HudMargin/HudVBox"]
+[node name="HudRow" type="HBoxContainer" parent="UILayer/SafeAreaContainer/HudMargin/HudVBox" unique_id=829530828]
 layout_mode = 2
 mouse_filter = 2
 
-[node name="HudLabel" type="Label" parent="UILayer/SafeAreaContainer/HudMargin/HudVBox/HudRow"]
+[node name="HudLabel" type="Label" parent="UILayer/SafeAreaContainer/HudMargin/HudVBox/HudRow" unique_id=2126975176]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.65, 0.94, 1, 0.9)
@@ -181,14 +181,14 @@ theme_override_font_sizes/font_size = 20
 text = "HP: 100/100"
 autowrap_mode = 2
 
-[node name="TimerLabel" type="Label" parent="UILayer/SafeAreaContainer/HudMargin/HudVBox/HudRow"]
+[node name="TimerLabel" type="Label" parent="UILayer/SafeAreaContainer/HudMargin/HudVBox/HudRow" unique_id=1222222739]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.98, 1, 1)
 theme_override_font_sizes/font_size = 22
 text = "00:00 / 15:00"
 horizontal_alignment = 1
 
-[node name="LevelLabel" type="Label" parent="UILayer/SafeAreaContainer/HudMargin/HudVBox/HudRow"]
+[node name="LevelLabel" type="Label" parent="UILayer/SafeAreaContainer/HudMargin/HudVBox/HudRow" unique_id=2114365984]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0, 0.94, 1, 1)
@@ -196,36 +196,34 @@ theme_override_font_sizes/font_size = 22
 text = "УР. 1"
 horizontal_alignment = 2
 
-[node name="BossBox" type="VBoxContainer" parent="UILayer/SafeAreaContainer/HudMargin/HudVBox"]
+[node name="BossBox" type="VBoxContainer" parent="UILayer/SafeAreaContainer/HudMargin/HudVBox" unique_id=184341415]
 visible = false
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 4
 
-[node name="BossNameLabel" type="Label" parent="UILayer/SafeAreaContainer/HudMargin/HudVBox/BossBox"]
+[node name="BossNameLabel" type="Label" parent="UILayer/SafeAreaContainer/HudMargin/HudVBox/BossBox" unique_id=1930388976]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.35, 0.55, 1)
 theme_override_font_sizes/font_size = 20
 text = "ВЛАДЫКА ПУСТОТЫ — ФАЗА I"
 horizontal_alignment = 1
 
-[node name="BossBar" type="ProgressBar" parent="UILayer/SafeAreaContainer/HudMargin/HudVBox/BossBox"]
+[node name="BossBar" type="ProgressBar" parent="UILayer/SafeAreaContainer/HudMargin/HudVBox/BossBox" unique_id=1530422228]
 custom_minimum_size = Vector2(0, 14)
 layout_mode = 2
 mouse_filter = 2
 theme_override_styles/background = SubResource("StyleBoxFlat_xp_bg")
 theme_override_styles/fill = SubResource("StyleBoxFlat_boss_fill")
-max_value = 100.0
 value = 100.0
 show_percentage = false
 
-[node name="BannerLabel" type="Label" parent="UILayer/SafeAreaContainer/HudMargin/HudVBox"]
+[node name="BannerLabel" type="Label" parent="UILayer/SafeAreaContainer/HudMargin/HudVBox" unique_id=1660500009]
 visible = false
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.85, 0.25, 1)
 theme_override_font_sizes/font_size = 24
-text = ""
 horizontal_alignment = 1
 
-[node name="UpgradeMenu" parent="UILayer/SafeAreaContainer" instance=ExtResource("19_upmenu")]
+[node name="UpgradeMenu" parent="UILayer/SafeAreaContainer" unique_id=918076437 instance=ExtResource("19_upmenu")]
 layout_mode = 1
