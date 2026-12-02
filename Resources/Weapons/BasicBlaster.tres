@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/WeaponData.cs" id="1_weapondata"]
+
+[resource]
+script = ExtResource("1_weapondata")
+Id = "basic_blaster"
+DisplayName = "Плазменный бластер"
+Damage = 15.0
+FireInterval = 0.22
+ProjectileSpeed = 980.0
+ProjectileLifetime = 1.25
+Range = 640.0
+ProjectileCount = 1
+SpreadAngleDeg = 8.0
+Pierce = 1
+BulletColor = Color(0, 0.94, 1, 1)

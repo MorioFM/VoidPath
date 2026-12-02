@@ -46,12 +46,17 @@ public partial class FloatingOrigin : Node
             return;
         }
 
-        // Смещаем все объекты внутри WorldRoot и камеру на -playerPos
+        // Смещаем все объекты внутри WorldRoot (с поддержкой пулов через IOriginShiftable) и камеру на -playerPos
         Vector2 shift = playerPos;
         int childCount = _worldRoot.GetChildCount();
         for (int i = 0; i < childCount; i++)
         {
-            if (_worldRoot.GetChild(i) is Node2D node2D)
+            Node child = _worldRoot.GetChild(i);
+            if (child is IOriginShiftable shiftable)
+            {
+                shiftable.ApplyOriginShift(shift);
+            }
+            else if (child is Node2D node2D)
             {
                 node2D.GlobalPosition -= shift;
             }

@@ -1,4 +1,5 @@
 using Godot;
+using VoidPath.Combat;
 
 namespace VoidPath.Player;
 
@@ -14,6 +15,7 @@ public partial class PlayerShip : CharacterBody2D
 
     private Node2D? _visualRoot;
     private Polygon2D? _thrusterGlow;
+    private WeaponController? _weaponController;
     private Vector2 _moveInput;
     private float _thrusterPulseTime;
 
@@ -22,12 +24,18 @@ public partial class PlayerShip : CharacterBody2D
         MotionMode = MotionModeEnum.Floating;
         _visualRoot = GetNodeOrNull<Node2D>("VisualRoot");
         _thrusterGlow = GetNodeOrNull<Polygon2D>("VisualRoot/ThrusterGlow");
+        _weaponController = GetNodeOrNull<WeaponController>("WeaponController");
 
         // По умолчанию нос корабля смотрит вверх (-PI / 2)
         if (_visualRoot != null)
         {
             _visualRoot.Rotation = -Mathf.Pi * 0.5f;
         }
+    }
+
+    public void InitializeCombat(BulletPool bulletPool, SpatialGrid2D targetGrid)
+    {
+        _weaponController?.Initialize(bulletPool, targetGrid);
     }
 
     /// <summary>
