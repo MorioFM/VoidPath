@@ -6,21 +6,30 @@ using VoidPath.Resources;
 namespace VoidPath.Enemies;
 
 /// <summary>
-/// Базовый враг (Этап 4: дрон-камикадзе). Движется к игроку с лёгким разделением,
-/// получает урон через HealthComponent и возвращается в EnemyPool при смерти.
+/// Универсальный пулированный враг: поддерживает 4 поведения (камикадзе, стрелок, танк, спавнер).
 /// </summary>
 public partial class Enemy : Area2D, IDamageable
 {
     private static readonly Color HitFlashColor = new(1f, 1f, 1f, 1f);
 
+    // Слой 4 (EnemyBullets = 8), маска 1 (Player = 1)
+    private const uint EnemyBulletLayer = 8;
+    private const uint PlayerMask = 1;
+
     private EnemyPool? _pool;
     private HealthComponent? _health;
     private Node2D? _visualRoot;
-    private Polygon2D? _bodyPolygon;
+    private Polygon2D? _dartShape;
+    private Polygon2D? _shooterShape;
+    private Polygon2D? _tankShape;
+    private Polygon2D? _spawnerShape;
+    private Polygon2D? _activeBody;
 
     private EnemyData? _data;
     private Color _baseColor = new(1f, 0.22f, 0.45f, 1f);
     private float _flashTimer;
+    private float _actionTimer;
+    private float _strafeSign = 1f;
     private bool _active;
 
     public bool IsActive => _active;
@@ -32,7 +41,10 @@ public partial class Enemy : Area2D, IDamageable
     {
         _health = GetNodeOrNull<HealthComponent>("HealthComponent");
         _visualRoot = GetNodeOrNull<Node2D>("VisualRoot");
-        _bodyPolygon = GetNodeOrNull<Polygon2D>("VisualRoot/BodyPolygon");
+        _dartShape = GetNodeOrNull<Polygon2D>("VisualRoot/DartShape");
+        _shooterShape = GetNodeOrNull<Polygon2D>("VisualRoot/ShooterShape");
+        _tankShape = GetNodeOrNull<Polygon2D>("VisualRoot/TankShape");
+        _spawnerShape = GetNodeOrNull<Polygon2D>("VisualRoot/SpawnerShape");
 
         if (_health != null)
         {
@@ -60,18 +72,21 @@ public partial class Enemy : Area2D, IDamageable
         Monitorable = false;
     }
 
-    public void Activate(EnemyData data, Vector2 position)
+    public void Activate(EnemyData data, Vector2 position, float strafeSign = 1f)
     {
         _data = data;
         _baseColor = data.BodyColor;
         _flashTimer = 0f;
+        _strafeSign = strafeSign;
+        _actionTimer = data.ActionCooldown * 0.65f;
 
         GlobalPosition = position;
         Scale = new Vector2(data.VisualScale, data.VisualScale);
 
-        if (_bodyPolygon != null)
+        SelectVisualForBehavior(data.BehaviorType);
+        if (_activeBody != null)
         {
-            _bodyPolygon.Color = _baseColor;
+            _activeBody.Color = _baseColor;
         }
 
         _health?.Reset(data.MaxHealth);
@@ -89,9 +104,6 @@ public partial class Enemy : Area2D, IDamageable
         Monitorable = false;
     }
 
-    /// <summary>
-    /// Пакетное обновление врага из EnemyPool за один цикл без аллокаций.
-    /// </summary>
     public void Step(
         float dt,
         Vector2 playerPos,
@@ -109,9 +121,9 @@ public partial class Enemy : Area2D, IDamageable
         if (_flashTimer > 0f)
         {
             _flashTimer -= dt;
-            if (_flashTimer <= 0f && _bodyPolygon != null)
+            if (_flashTimer <= 0f && _activeBody != null)
             {
-                _bodyPolygon.Color = _baseColor;
+                _activeBody.Color = _baseColor;
             }
         }
 
@@ -119,7 +131,6 @@ public partial class Enemy : Area2D, IDamageable
         Vector2 toPlayer = playerPos - myPos;
         float distSq = toPlayer.LengthSquared();
 
-        // Если враг остался далеко за экраном — телепортируем на границу спавна вокруг игрока
         if (distSq > despawnDistSq)
         {
             float angle = rng.RandfRange(0f, Mathf.Tau);
@@ -127,10 +138,11 @@ public partial class Enemy : Area2D, IDamageable
             return;
         }
 
-        Vector2 moveDir = distSq > 0.001f ? toPlayer / Mathf.Sqrt(distSq) : Vector2.Right;
-        Vector2 velocity = moveDir * _data.MoveSpeed;
+        float dist = distSq > 0.001f ? Mathf.Sqrt(distSq) : 0.001f;
+        Vector2 dirToPlayer = toPlayer / dist;
+        Vector2 velocity = ComputeBehaviorVelocity(dt, dirToPlayer, dist, rng);
 
-        // Лёгкое разделение от соседних врагов через SpatialGrid2D (без тяжелой физики)
+        // Лёгкое разделение от соседей через SpatialGrid2D
         float sepRadius = _data.SeparationRadius;
         if (sepRadius > 0f)
         {
@@ -164,8 +176,104 @@ public partial class Enemy : Area2D, IDamageable
 
         if (_visualRoot != null)
         {
-            _visualRoot.Rotation = moveDir.Angle();
+            _visualRoot.Rotation = dirToPlayer.Angle();
         }
+    }
+
+    private Vector2 ComputeBehaviorVelocity(float dt, Vector2 dirToPlayer, float dist, RandomNumberGenerator rng)
+    {
+        EnemyBehaviorType behavior = _data!.BehaviorType;
+        if (behavior == EnemyBehaviorType.Kamikaze || behavior == EnemyBehaviorType.Tank)
+        {
+            return dirToPlayer * _data.MoveSpeed;
+        }
+
+        float preferred = _data.PreferredRange;
+        Vector2 moveVel;
+
+        if (dist > preferred * 1.12f)
+        {
+            moveVel = dirToPlayer * _data.MoveSpeed;
+        }
+        else if (dist < preferred * 0.72f)
+        {
+            moveVel = -dirToPlayer * (_data.MoveSpeed * 0.65f);
+        }
+        else
+        {
+            // Плавный боковой манёвр на рабочей дистанции
+            Vector2 tangent = new Vector2(-dirToPlayer.Y, dirToPlayer.X) * _strafeSign;
+            moveVel = tangent * (_data.MoveSpeed * 0.55f);
+        }
+
+        _actionTimer -= dt;
+        if (_actionTimer <= 0f)
+        {
+            if (behavior == EnemyBehaviorType.Shooter && dist <= preferred * 1.45f)
+            {
+                FireAtPlayer(dirToPlayer);
+                _actionTimer = _data.ActionCooldown;
+            }
+            else if (behavior == EnemyBehaviorType.Spawner && dist <= preferred * 1.65f)
+            {
+                SpawnMinions(rng);
+                _actionTimer = _data.ActionCooldown;
+            }
+        }
+
+        return moveVel;
+    }
+
+    private void FireAtPlayer(Vector2 dirToPlayer)
+    {
+        BulletPool? bullets = _pool?.BulletPool;
+        if (bullets == null || _data == null)
+        {
+            return;
+        }
+
+        bullets.Spawn(
+            GlobalPosition + dirToPlayer * 22f,
+            dirToPlayer,
+            _data.ProjectileSpeed,
+            _data.ProjectileDamage,
+            3.2f,
+            1,
+            _data.ProjectileColor,
+            EnemyBulletLayer,
+            PlayerMask);
+    }
+
+    private void SpawnMinions(RandomNumberGenerator rng)
+    {
+        if (_pool == null || _data?.SpawnedEnemy == null)
+        {
+            return;
+        }
+
+        int count = Mathf.Max(1, _data.SpawnCount);
+        for (int i = 0; i < count; i++)
+        {
+            float angle = rng.RandfRange(0f, Mathf.Tau);
+            Vector2 offset = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * 34f;
+            _pool.Spawn(_data.SpawnedEnemy, Position + offset);
+        }
+    }
+
+    private void SelectVisualForBehavior(EnemyBehaviorType behavior)
+    {
+        if (_dartShape != null) _dartShape.Visible = behavior == EnemyBehaviorType.Kamikaze;
+        if (_shooterShape != null) _shooterShape.Visible = behavior == EnemyBehaviorType.Shooter;
+        if (_tankShape != null) _tankShape.Visible = behavior == EnemyBehaviorType.Tank;
+        if (_spawnerShape != null) _spawnerShape.Visible = behavior == EnemyBehaviorType.Spawner;
+
+        _activeBody = behavior switch
+        {
+            EnemyBehaviorType.Shooter => _shooterShape,
+            EnemyBehaviorType.Tank => _tankShape,
+            EnemyBehaviorType.Spawner => _spawnerShape,
+            _ => _dartShape
+        };
     }
 
     public void TakeDamage(float amount)
@@ -176,9 +284,9 @@ public partial class Enemy : Area2D, IDamageable
         }
 
         _flashTimer = 0.07f;
-        if (_bodyPolygon != null)
+        if (_activeBody != null)
         {
-            _bodyPolygon.Color = HitFlashColor;
+            _activeBody.Color = HitFlashColor;
         }
 
         _health?.TakeDamage(amount);
@@ -198,4 +306,3 @@ public partial class Enemy : Area2D, IDamageable
         _pool?.NotifyEnemyDied(this, data, deathPos);
     }
 }
-

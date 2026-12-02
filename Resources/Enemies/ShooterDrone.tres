@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/EnemyData.cs" id="1_enemydata"]
+
+[resource]
+script = ExtResource("1_enemydata")
+Id = "shooter_drone"
+DisplayName = "Стрелок"
+BehaviorType = 1
+MaxHealth = 42.0
+MoveSpeed = 155.0
+ContactDamage = 10.0
+SeparationRadius = 48.0
+SeparationStrength = 230.0
+XpValue = 2
+BodyColor = Color(1, 0.54, 0.12, 1)
+VisualScale = 1.05
+PreferredRange = 360.0
+ActionCooldown = 2.1
+ProjectileSpeed = 390.0
+ProjectileDamage = 11.0
+ProjectileColor = Color(1, 0.55, 0.1, 1)

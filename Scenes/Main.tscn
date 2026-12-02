@@ -25,6 +25,13 @@
 [ext_resource type="Resource" path="res://Resources/Upgrades/MagnetUp.tres" id="23_up4"]
 [ext_resource type="Resource" path="res://Resources/Upgrades/HullRepairUp.tres" id="24_up5"]
 [ext_resource type="Resource" path="res://Resources/Upgrades/ShieldUp.tres" id="25_up6"]
+[ext_resource type="Resource" path="res://Resources/Enemies/ShooterDrone.tres" id="26_shooter"]
+[ext_resource type="Resource" path="res://Resources/Enemies/TankEnemy.tres" id="27_tank"]
+[ext_resource type="Resource" path="res://Resources/Enemies/SpawnerCarrier.tres" id="28_spawner_enemy"]
+[ext_resource type="Resource" path="res://Resources/Upgrades/WeaponBlaster.tres" id="29_wup1"]
+[ext_resource type="Resource" path="res://Resources/Upgrades/WeaponFan.tres" id="30_wup2"]
+[ext_resource type="Resource" path="res://Resources/Upgrades/WeaponMissiles.tres" id="31_wup3"]
+[ext_resource type="Resource" path="res://Resources/Upgrades/WeaponOrbital.tres" id="32_wup4"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_space"]
 shader = ExtResource("2_shader")
@@ -87,10 +94,13 @@ script = ExtResource("11_grid")
 [node name="WaveSpawner" type="Node" parent="."]
 script = ExtResource("14_spawner")
 InitialEnemy = ExtResource("15_kamikaze")
+ShooterEnemy = ExtResource("26_shooter")
+TankEnemy = ExtResource("27_tank")
+SpawnerEnemy = ExtResource("28_spawner_enemy")
 
 [node name="UpgradeManager" type="Node" parent="."]
 script = ExtResource("18_upmgr")
-AvailableUpgrades = [ExtResource("20_up1"), ExtResource("21_up2"), ExtResource("22_up3"), ExtResource("23_up4"), ExtResource("24_up5"), ExtResource("25_up6")]
+AvailableUpgrades = [ExtResource("20_up1"), ExtResource("21_up2"), ExtResource("22_up3"), ExtResource("23_up4"), ExtResource("24_up5"), ExtResource("25_up6"), ExtResource("29_wup1"), ExtResource("30_wup2"), ExtResource("31_wup3"), ExtResource("32_wup4")]
 
 [node name="FollowCamera" type="Camera2D" parent="."]
 script = ExtResource("5_camera")
@@ -163,6 +173,7 @@ size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.65, 0.94, 1, 0.9)
 theme_override_font_sizes/font_size = 20
 text = "HP: 100/100"
+autowrap_mode = 2
 
 [node name="LevelLabel" type="Label" parent="UILayer/SafeAreaContainer/HudMargin/HudVBox/HudRow"]
 layout_mode = 2

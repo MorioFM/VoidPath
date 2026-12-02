@@ -3,16 +3,22 @@ using Godot;
 namespace VoidPath.Combat;
 
 /// <summary>
-/// Пуля (игрока или врага), управляемая из BulletPool без аллокаций и лишних interop-вызовов.
+/// Пуля или самонаводящаяся ракета, управляемая из BulletPool без аллокаций.
 /// </summary>
 public partial class Bullet : Area2D
 {
     private BulletPool? _pool;
     private Vector2 _velocity;
+    private float _speed;
     private float _damage;
     private float _lifeRemaining;
     private int _pierceLeft;
     private bool _active;
+
+    private bool _isHoming;
+    private float _homingTurnRate;
+    private float _retargetTimer;
+    private Node2D? _homingTarget;
 
     public bool IsActive => _active;
 
@@ -47,10 +53,14 @@ public partial class Bullet : Area2D
         int pierce,
         Color color,
         uint collisionLayer,
-        uint collisionMask)
+        uint collisionMask,
+        bool isHoming = false,
+        float homingTurnRate = 0f,
+        Node2D? initialTarget = null)
     {
         GlobalPosition = position;
         Rotation = direction.Angle();
+        _speed = speed;
         _velocity = direction * speed;
         _damage = damage;
         _lifeRemaining = lifetime;
@@ -59,19 +69,28 @@ public partial class Bullet : Area2D
         CollisionLayer = collisionLayer;
         CollisionMask = collisionMask;
 
+        _isHoming = isHoming;
+        _homingTurnRate = homingTurnRate;
+        _homingTarget = initialTarget;
+        _retargetTimer = 0f;
+
+        Scale = isHoming ? new Vector2(1.25f, 1.35f) : Vector2.One;
+
         _active = true;
         Visible = true;
         Monitoring = true;
     }
 
-    /// <summary>
-    /// Обновляется пакетно из BulletPool за один цикл. Возвращает true, если время жизни истекло.
-    /// </summary>
-    public bool Step(float dt)
+    public bool Step(float dt, SpatialGrid2D? targetGrid)
     {
         if (!_active)
         {
             return false;
+        }
+
+        if (_isHoming && targetGrid != null)
+        {
+            UpdateHoming(dt, targetGrid);
         }
 
         Position += _velocity * dt;
@@ -79,9 +98,37 @@ public partial class Bullet : Area2D
         return _lifeRemaining <= 0f;
     }
 
+    private void UpdateHoming(float dt, SpatialGrid2D targetGrid)
+    {
+        _retargetTimer -= dt;
+        bool needTarget = _homingTarget == null
+            || !IsInstanceValid(_homingTarget)
+            || (_homingTarget is IDamageable dmg && !dmg.IsAlive);
+
+        if (needTarget || _retargetTimer <= 0f)
+        {
+            _homingTarget = targetGrid.FindNearest(GlobalPosition, 620f);
+            _retargetTimer = 0.12f;
+        }
+
+        if (_homingTarget != null)
+        {
+            Vector2 toTarget = _homingTarget.GlobalPosition - GlobalPosition;
+            if (toTarget.LengthSquared() > 4f)
+            {
+                float currentAngle = _velocity.Angle();
+                float targetAngle = toTarget.Angle();
+                float nextAngle = Mathf.RotateToward(currentAngle, targetAngle, _homingTurnRate * dt);
+                _velocity = new Vector2(Mathf.Cos(nextAngle), Mathf.Sin(nextAngle)) * _speed;
+                Rotation = nextAngle;
+            }
+        }
+    }
+
     public void DeactivateImmediate()
     {
         _active = false;
+        _homingTarget = null;
         Visible = false;
         Monitoring = false;
         Monitorable = false;
@@ -95,19 +142,13 @@ public partial class Bullet : Area2D
         }
 
         _active = false;
+        _homingTarget = null;
         Visible = false;
         _pool?.EnqueueReturn(this);
     }
 
-    private void OnAreaEntered(Area2D area)
-    {
-        TryHit(area);
-    }
-
-    private void OnBodyEntered(Node2D body)
-    {
-        TryHit(body);
-    }
+    private void OnAreaEntered(Area2D area) => TryHit(area);
+    private void OnBodyEntered(Node2D body) => TryHit(body);
 
     private void TryHit(Node2D targetNode)
     {
@@ -127,4 +168,3 @@ public partial class Bullet : Area2D
         }
     }
 }
-

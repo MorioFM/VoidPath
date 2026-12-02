@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/WeaponData.cs" id="1_weapondata"]
+
+[resource]
+script = ExtResource("1_weapondata")
+Id = "orbital_blades"
+DisplayName = "Орбитальные клинки"
+FireMode = 2
+Damage = 18.0
+FireInterval = 0.25
+ProjectileSpeed = 0.0
+ProjectileLifetime = 0.0
+Range = 140.0
+ProjectileCount = 2
+SpreadAngleDeg = 0.0
+Pierce = 99
+BulletColor = Color(0.55, 0.45, 1, 1)
+OrbitRadius = 96.0
+OrbitSpeed = 3.4
+MaxLevel = 5
+DamagePerLevel = 5.0
+FireRateBonusPerLevel = 0.08
+ExtraProjectilesAtLevel3 = 1
+ExtraProjectilesAtLevel5 = 2
+ExtraPierceAtLevel4 = 0
+EvolutionPassiveId = "shield_up"
+EvolvedName = "Пустотный вихрь"
+EvolvedColor = Color(0.25, 1, 0.85, 1)
+EvolvedDamageMultiplier = 1.65
+EvolvedFireRateMultiplier = 1.45
+EvolvedExtraProjectiles = 2

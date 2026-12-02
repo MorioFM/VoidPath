@@ -28,5 +28,6 @@ public partial class UpgradeData : Resource
     [Export] public float SecondaryValue { get; set; } = 0f;
     [Export] public int MaxStacks { get; set; } = 5;
     [Export] public Color AccentColor { get; set; } = new(0f, 0.94f, 1f, 1f);
+    [Export] public WeaponData? TargetWeapon { get; set; }
 }
 

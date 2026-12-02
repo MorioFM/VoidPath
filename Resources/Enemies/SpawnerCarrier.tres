@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/EnemyData.cs" id="1_enemydata"]
+[ext_resource type="Resource" path="res://Resources/Enemies/MiniDrone.tres" id="2_mini"]
+
+[resource]
+script = ExtResource("1_enemydata")
+Id = "spawner_carrier"
+DisplayName = "Носитель-спавнер"
+BehaviorType = 3
+MaxHealth = 95.0
+MoveSpeed = 120.0
+ContactDamage = 14.0
+SeparationRadius = 62.0
+SeparationStrength = 200.0
+XpValue = 4
+BodyColor = Color(0.64, 0.9, 0.21, 1)
+VisualScale = 1.25
+PreferredRange = 430.0
+ActionCooldown = 4.2
+SpawnedEnemy = ExtResource("2_mini")
+SpawnCount = 2

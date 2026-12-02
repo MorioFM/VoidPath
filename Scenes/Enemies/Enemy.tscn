@@ -18,18 +18,32 @@ MaxHealth = 30.0
 
 [node name="VisualRoot" type="Node2D" parent="."]
 
-[node name="BodyPolygon" type="Polygon2D" parent="VisualRoot"]
+[node name="DartShape" type="Polygon2D" parent="VisualRoot"]
 color = Color(1, 0.22, 0.45, 1)
 polygon = PackedVector2Array(20, 0, -10, -16, -4, 0, -10, 16)
 
+[node name="ShooterShape" type="Polygon2D" parent="VisualRoot"]
+visible = false
+color = Color(1, 0.54, 0.12, 1)
+polygon = PackedVector2Array(22, 0, 4, -10, -10, -19, -16, -8, -12, 0, -16, 8, -10, 19, 4, 10)
+
+[node name="TankShape" type="Polygon2D" parent="VisualRoot"]
+visible = false
+color = Color(0.85, 0.27, 0.94, 1)
+polygon = PackedVector2Array(20, -10, 20, 10, 6, 20, -14, 18, -22, 0, -14, -18, 6, -20)
+
+[node name="SpawnerShape" type="Polygon2D" parent="VisualRoot"]
+visible = false
+color = Color(0.64, 0.9, 0.21, 1)
+polygon = PackedVector2Array(18, -12, 24, 0, 18, 12, -2, 22, -20, 14, -14, 0, -20, -14, -2, -22)
+
 [node name="CorePolygon" type="Polygon2D" parent="VisualRoot"]
-color = Color(0.1, 0.03, 0.08, 1)
+color = Color(0.08, 0.04, 0.1, 1)
 polygon = PackedVector2Array(10, 0, -4, -7, -1, 0, -4, 7)
 
 [node name="EyePolygon" type="Polygon2D" parent="VisualRoot"]
-color = Color(1, 0.85, 0.9, 1)
+color = Color(1, 0.9, 0.95, 1)
 polygon = PackedVector2Array(6, 0, 0, -3, -2, 0, 0, 3)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 shape = SubResource("CircleShape2D_enemy")
-

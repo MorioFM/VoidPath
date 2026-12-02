@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="UpgradeData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/UpgradeData.cs" id="1_up"]
+[ext_resource type="Resource" path="res://Resources/Weapons/HomingMissiles.tres" id="2_wpn"]
+
+[resource]
+script = ExtResource("1_up")
+Id = "weapon_homing_missiles"
+Title = "Самонаводящиеся ракеты"
+Description = "Выпускает ракеты, наводящиеся на ближайших врагов"
+Type = 6
+Value = 1.0
+SecondaryValue = 0.0
+MaxStacks = 6
+AccentColor = Color(1, 0.78, 0.18, 1)
+TargetWeapon = ExtResource("2_wpn")

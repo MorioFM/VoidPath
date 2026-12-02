@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/EnemyData.cs" id="1_enemydata"]
+
+[resource]
+script = ExtResource("1_enemydata")
+Id = "mini_drone"
+DisplayName = "Микро-дрон"
+BehaviorType = 0
+MaxHealth = 16.0
+MoveSpeed = 235.0
+ContactDamage = 8.0
+SeparationRadius = 32.0
+SeparationStrength = 200.0
+XpValue = 1
+BodyColor = Color(0.65, 0.95, 0.2, 1)
+VisualScale = 0.72

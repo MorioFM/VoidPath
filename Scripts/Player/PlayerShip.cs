@@ -48,6 +48,7 @@ public partial class PlayerShip : CharacterBody2D, IDamageable
     public float MaxHealth => _health?.MaxHealth ?? BaseMaxHealth;
     public float CurrentShield { get; private set; }
     public float MaxShield => Stats.MaxShield;
+    public WeaponController? Weapons => _weaponController;
 
     public override void _Ready()
     {
@@ -120,6 +121,7 @@ public partial class PlayerShip : CharacterBody2D, IDamageable
         Velocity = Vector2.Zero;
         Visible = true;
         _health?.Reset(BaseMaxHealth);
+        _weaponController?.ResetWeapons();
         _weaponController?.ResetCooldown();
 
         if (_outerFrame != null)

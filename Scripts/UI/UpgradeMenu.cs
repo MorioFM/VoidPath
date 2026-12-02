@@ -7,10 +7,12 @@ using VoidPath.Resources;
 namespace VoidPath.UI;
 
 /// <summary>
-/// Меню выбора 1 из 3 апгрейдов при повышении уровня. Работает во время паузы игры.
+/// Меню выбора 1 из 3 апгрейдов (включая прокачку оружия и эволюции) во время паузы игры.
 /// </summary>
 public partial class UpgradeMenu : Control
 {
+    private static readonly Color EvolutionAccent = new(1f, 0.85f, 0.3f, 1f);
+
     public event Action<UpgradeData>? UpgradeSelected;
 
     private readonly Button?[] _cardButtons = new Button?[3];
@@ -68,18 +70,17 @@ public partial class UpgradeMenu : Control
                 _currentChoices[i] = data;
                 btn.Visible = true;
 
-                int rank = manager.GetStackCount(data.Id) + 1;
-                string rankText = data.MaxStacks > 0 ? $" [{rank}/{data.MaxStacks}]" : $" [#{rank}]";
+                FormatCard(data, manager, out string title, out string desc, out Color accent);
 
                 if (_titleLabels[i] != null)
                 {
-                    _titleLabels[i]!.Text = data.Title + rankText;
-                    _titleLabels[i]!.AddThemeColorOverride("font_color", data.AccentColor);
+                    _titleLabels[i]!.Text = title;
+                    _titleLabels[i]!.AddThemeColorOverride("font_color", accent);
                 }
 
                 if (_descLabels[i] != null)
                 {
-                    _descLabels[i]!.Text = data.Description;
+                    _descLabels[i]!.Text = desc;
                 }
             }
             else
@@ -94,6 +95,47 @@ public partial class UpgradeMenu : Control
     public void HideMenu()
     {
         Visible = false;
+    }
+
+    private static void FormatCard(
+        UpgradeData data,
+        UpgradeManager manager,
+        out string title,
+        out string desc,
+        out Color accent)
+    {
+        if (data.Type == UpgradeType.WeaponUnlockOrLevel && data.TargetWeapon != null)
+        {
+            WeaponData weapon = data.TargetWeapon;
+            int currentLevel = manager.GetWeaponLevel(weapon.Id);
+
+            if (manager.IsWeaponEvolutionReady(weapon))
+            {
+                title = $"ЭВОЛЮЦИЯ: {weapon.EvolvedName}";
+                desc = $"Макс. трансформация {weapon.DisplayName}: повышенный урон, темп и снаряды!";
+                accent = EvolutionAccent;
+                return;
+            }
+
+            if (currentLevel == 0)
+            {
+                title = $"НОВОЕ: {weapon.DisplayName} [1/{weapon.MaxLevel}]";
+                desc = data.Description;
+                accent = data.AccentColor;
+                return;
+            }
+
+            title = $"{weapon.DisplayName} [{currentLevel + 1}/{weapon.MaxLevel}]";
+            desc = data.Description;
+            accent = data.AccentColor;
+            return;
+        }
+
+        int rank = manager.GetStackCount(data.Id) + 1;
+        string rankText = data.MaxStacks > 0 ? $" [{rank}/{data.MaxStacks}]" : $" [#{rank}]";
+        title = data.Title + rankText;
+        desc = data.Description;
+        accent = data.AccentColor;
     }
 
     private void OnCard0Pressed() => SelectIndex(0);
@@ -112,4 +154,3 @@ public partial class UpgradeMenu : Control
         UpgradeSelected?.Invoke(chosen);
     }
 }
-

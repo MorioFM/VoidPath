@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/WeaponData.cs" id="1_weapondata"]
+
+[resource]
+script = ExtResource("1_weapondata")
+Id = "homing_missiles"
+DisplayName = "Самонаводящиеся ракеты"
+FireMode = 1
+Damage = 24.0
+FireInterval = 1.05
+ProjectileSpeed = 540.0
+ProjectileLifetime = 2.4
+Range = 760.0
+ProjectileCount = 1
+SpreadAngleDeg = 22.0
+Pierce = 1
+BulletColor = Color(1, 0.78, 0.18, 1)
+HomingTurnRate = 5.8
+MaxLevel = 5
+DamagePerLevel = 6.0
+FireRateBonusPerLevel = 0.08
+ExtraProjectilesAtLevel3 = 1
+ExtraProjectilesAtLevel5 = 1
+ExtraPierceAtLevel4 = 0
+EvolutionPassiveId = "movespeed_up"
+EvolvedName = "Рой аннигиляторов"
+EvolvedColor = Color(1, 0.35, 0.2, 1)
+EvolvedDamageMultiplier = 1.65
+EvolvedFireRateMultiplier = 1.4
+EvolvedExtraProjectiles = 2

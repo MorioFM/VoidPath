@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Godot;
+using VoidPath.Combat;
 using VoidPath.Pickups;
 using VoidPath.Player;
 using VoidPath.Resources;
@@ -8,7 +9,7 @@ using VoidPath.Resources;
 namespace VoidPath.Managers;
 
 /// <summary>
-/// Менеджер прогрессии внутри забега: опыт, уровни и выбор случайных апгрейдов от seed.
+/// Менеджер прогрессии внутри забега: опыт, уровни, апгрейды, уровни оружия (1–5) и эволюции.
 /// </summary>
 public partial class UpgradeManager : Node
 {
@@ -79,9 +80,28 @@ public partial class UpgradeManager : Node
         return _appliedStacks.TryGetValue(upgradeId, out int count) ? count : 0;
     }
 
-    /// <summary>
-    /// Подбирает до maxChoices уникальных апгрейдов (зависит от seed забега, без аллокаций).
-    /// </summary>
+    public bool IsWeaponEvolutionReady(WeaponData weapon)
+    {
+        WeaponController? wc = _player?.Weapons;
+        if (wc == null)
+        {
+            return false;
+        }
+
+        int currentLevel = wc.GetWeaponLevel(weapon.Id);
+        if (currentLevel < weapon.MaxLevel || wc.IsWeaponEvolved(weapon.Id))
+        {
+            return false;
+        }
+
+        return string.IsNullOrEmpty(weapon.EvolutionPassiveId) || GetStackCount(weapon.EvolutionPassiveId) > 0;
+    }
+
+    public int GetWeaponLevel(string weaponId)
+    {
+        return _player?.Weapons?.GetWeaponLevel(weaponId) ?? 0;
+    }
+
     public void RollChoices(int maxChoices, List<UpgradeData> outChoices)
     {
         outChoices.Clear();
@@ -90,19 +110,14 @@ public partial class UpgradeManager : Node
         for (int i = 0; i < AvailableUpgrades.Length; i++)
         {
             UpgradeData candidate = AvailableUpgrades[i];
-            if (candidate == null)
+            if (candidate == null || !IsUpgradeEligible(candidate))
             {
                 continue;
             }
 
-            int stacks = GetStackCount(candidate.Id);
-            if (candidate.MaxStacks <= 0 || stacks < candidate.MaxStacks)
-            {
-                _eligibleBuffer.Add(candidate);
-            }
+            _eligibleBuffer.Add(candidate);
         }
 
-        // Перемешивание Фишера-Йетса с помощью детерминированного RNG
         for (int i = _eligibleBuffer.Count - 1; i > 0; i--)
         {
             int j = _rng.RandiRange(0, i);
@@ -116,6 +131,35 @@ public partial class UpgradeManager : Node
         }
     }
 
+    private bool IsUpgradeEligible(UpgradeData candidate)
+    {
+        if (candidate.Type == UpgradeType.WeaponUnlockOrLevel)
+        {
+            WeaponData? weapon = candidate.TargetWeapon;
+            if (weapon == null || _player?.Weapons == null)
+            {
+                return false;
+            }
+
+            int level = _player.Weapons.GetWeaponLevel(weapon.Id);
+            if (_player.Weapons.IsWeaponEvolved(weapon.Id))
+            {
+                return false;
+            }
+
+            if (level < weapon.MaxLevel)
+            {
+                return true;
+            }
+
+            // На 5-м уровне оружие появляется в выборе только при наличии нужного пассивного апгрейда для эволюции
+            return IsWeaponEvolutionReady(weapon);
+        }
+
+        int stacks = GetStackCount(candidate.Id);
+        return candidate.MaxStacks <= 0 || stacks < candidate.MaxStacks;
+    }
+
     public void ApplyUpgrade(UpgradeData upgrade)
     {
         if (_player == null)
@@ -123,35 +167,42 @@ public partial class UpgradeManager : Node
             return;
         }
 
-        int current = GetStackCount(upgrade.Id);
-        _appliedStacks[upgrade.Id] = current + 1;
-
-        switch (upgrade.Type)
+        if (upgrade.Type == UpgradeType.WeaponUnlockOrLevel && upgrade.TargetWeapon != null)
         {
-            case UpgradeType.DamagePercent:
-                _player.Stats.DamageMultiplier += upgrade.Value;
-                break;
+            _player.Weapons?.GrantOrUpgradeWeapon(upgrade.TargetWeapon);
+        }
+        else
+        {
+            int current = GetStackCount(upgrade.Id);
+            _appliedStacks[upgrade.Id] = current + 1;
 
-            case UpgradeType.FireRatePercent:
-                _player.Stats.FireRateMultiplier += upgrade.Value;
-                break;
+            switch (upgrade.Type)
+            {
+                case UpgradeType.DamagePercent:
+                    _player.Stats.DamageMultiplier += upgrade.Value;
+                    break;
 
-            case UpgradeType.MoveSpeedPercent:
-                _player.Stats.MoveSpeedMultiplier += upgrade.Value;
-                break;
+                case UpgradeType.FireRatePercent:
+                    _player.Stats.FireRateMultiplier += upgrade.Value;
+                    break;
 
-            case UpgradeType.MagnetRadiusFlat:
-                _player.Stats.MagnetRadius += upgrade.Value;
-                _crystalPool?.SetMagnetRadius(_player.Stats.MagnetRadius);
-                break;
+                case UpgradeType.MoveSpeedPercent:
+                    _player.Stats.MoveSpeedMultiplier += upgrade.Value;
+                    break;
 
-            case UpgradeType.MaxHealthAndHeal:
-                _player.GrantMaxHealth(upgrade.Value, upgrade.SecondaryValue);
-                break;
+                case UpgradeType.MagnetRadiusFlat:
+                    _player.Stats.MagnetRadius += upgrade.Value;
+                    _crystalPool?.SetMagnetRadius(_player.Stats.MagnetRadius);
+                    break;
 
-            case UpgradeType.ShieldCapacity:
-                _player.AddShieldCapacity(upgrade.Value);
-                break;
+                case UpgradeType.MaxHealthAndHeal:
+                    _player.GrantMaxHealth(upgrade.Value, upgrade.SecondaryValue);
+                    break;
+
+                case UpgradeType.ShieldCapacity:
+                    _player.AddShieldCapacity(upgrade.Value);
+                    break;
+            }
         }
 
         if (PendingLevelUps > 0)
@@ -166,4 +217,3 @@ public partial class UpgradeManager : Node
         return 10 + n * 8 + n * n * 2;
     }
 }
-

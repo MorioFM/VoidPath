@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Text;
 using Godot;
 using VoidPath.Combat;
 using VoidPath.Enemies;
@@ -33,6 +34,7 @@ public partial class Main : Node2D
     private ProgressBar? _xpBar;
 
     private readonly List<UpgradeData> _upgradeChoices = new(3);
+    private readonly StringBuilder _hudBuilder = new(160);
     private ulong _runSeed = 20261202UL;
     private float _hudTimer;
     private float _restartTimer = -1f;
@@ -58,12 +60,13 @@ public partial class Main : Node2D
 
         if (_player != null && _bulletPool != null && _targetGrid != null)
         {
+            _bulletPool.SetTargetGrid(_targetGrid);
             _player.InitializeCombat(_bulletPool, _targetGrid);
         }
 
         if (_enemyPool != null && _player != null && _targetGrid != null)
         {
-            _enemyPool.Initialize(_player, _targetGrid);
+            _enemyPool.Initialize(_player, _targetGrid, _bulletPool);
             _enemyPool.EnemyKilled += OnEnemyKilled;
         }
 
@@ -298,11 +301,41 @@ public partial class Main : Node2D
         int shield = Mathf.CeilToInt(_player.CurrentShield);
         int maxShield = Mathf.CeilToInt(_player.MaxShield);
         int kills = _enemyPool?.KillCount ?? 0;
-        int crystals = _crystalPool?.ActiveCount ?? 0;
+        int enemies = _enemyPool?.ActiveCount ?? 0;
 
-        string shieldPart = maxShield > 0 ? $" | Щит: {shield}/{maxShield}" : "";
-        _hudLabel.Text =
-            $"HP: {hp}/{maxHp}{shieldPart} | Kills: {kills}\n" +
-            $"XP-кристаллы: {crystals} | FPS: {fps}";
+        _hudBuilder.Clear();
+        _hudBuilder.Append("HP: ").Append(hp).Append('/').Append(maxHp);
+        if (maxShield > 0)
+        {
+            _hudBuilder.Append(" | Щит: ").Append(shield).Append('/').Append(maxShield);
+        }
+
+        _hudBuilder.Append(" | Kills: ").Append(kills);
+        _hudBuilder.Append(" | Враги: ").Append(enemies);
+        _hudBuilder.Append(" | FPS: ").Append(fps).Append('\n');
+
+        WeaponController? wc = _player.Weapons;
+        if (wc != null && wc.Slots.Count > 0)
+        {
+            for (int i = 0; i < wc.Slots.Count; i++)
+            {
+                if (i > 0)
+                {
+                    _hudBuilder.Append(" • ");
+                }
+
+                WeaponController.WeaponSlot slot = wc.Slots[i];
+                if (slot.IsEvolved)
+                {
+                    _hudBuilder.Append(slot.Data.EvolvedName).Append(" [MAX]");
+                }
+                else
+                {
+                    _hudBuilder.Append(slot.Data.DisplayName).Append(" ур.").Append(slot.Level);
+                }
+            }
+        }
+
+        _hudLabel.Text = _hudBuilder.ToString();
     }
 }

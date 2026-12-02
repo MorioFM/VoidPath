@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/WeaponData.cs" id="1_weapondata"]
+
+[resource]
+script = ExtResource("1_weapondata")
+Id = "fan_cannon"
+DisplayName = "Веерный залп"
+FireMode = 0
+Damage = 13.0
+FireInterval = 0.72
+ProjectileSpeed = 820.0
+ProjectileLifetime = 0.65
+Range = 460.0
+ProjectileCount = 3
+SpreadAngleDeg = 13.0
+Pierce = 1
+BulletColor = Color(1, 0.28, 0.72, 1)
+MaxLevel = 5
+DamagePerLevel = 4.0
+FireRateBonusPerLevel = 0.08
+ExtraProjectilesAtLevel3 = 1
+ExtraProjectilesAtLevel5 = 2
+ExtraPierceAtLevel4 = 1
+EvolutionPassiveId = "damage_up"
+EvolvedName = "Плазменный шторм"
+EvolvedColor = Color(1, 0.68, 0.25, 1)
+EvolvedDamageMultiplier = 1.6
+EvolvedFireRateMultiplier = 1.35
+EvolvedExtraProjectiles = 3

@@ -16,8 +16,15 @@ public partial class BulletPool : Node2D, IOriginShiftable
     private readonly List<Bullet> _activeList = new(256);
     private readonly List<Bullet> _pendingReturn = new(64);
 
+    private SpatialGrid2D? _targetGrid;
+
     public int ActiveCount => _activeList.Count;
     public int TotalCount => _activeList.Count + _freeStack.Count + _pendingReturn.Count;
+
+    public void SetTargetGrid(SpatialGrid2D targetGrid)
+    {
+        _targetGrid = targetGrid;
+    }
 
     public override void _Ready()
     {
@@ -46,7 +53,7 @@ public partial class BulletPool : Node2D, IOriginShiftable
                 continue;
             }
 
-            if (bullet.Step(dt))
+            if (bullet.Step(dt, _targetGrid))
             {
                 bullet.DeactivateImmediate();
                 RemoveActiveAt(i);
@@ -67,7 +74,10 @@ public partial class BulletPool : Node2D, IOriginShiftable
         int pierce,
         Color color,
         uint collisionLayer = 4,
-        uint collisionMask = 2)
+        uint collisionMask = 2,
+        bool isHoming = false,
+        float homingTurnRate = 0f,
+        Node2D? initialTarget = null)
     {
         if (BulletScene == null)
         {
@@ -75,7 +85,9 @@ public partial class BulletPool : Node2D, IOriginShiftable
         }
 
         Bullet bullet = _freeStack.Count > 0 ? _freeStack.Pop() : CreateNewBulletForImmediateUse();
-        bullet.Activate(position, direction, speed, damage, lifetime, pierce, color, collisionLayer, collisionMask);
+        bullet.Activate(
+            position, direction, speed, damage, lifetime, pierce, color,
+            collisionLayer, collisionMask, isHoming, homingTurnRate, initialTarget);
         _activeList.Add(bullet);
         return bullet;
     }

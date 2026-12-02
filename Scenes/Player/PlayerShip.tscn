@@ -4,6 +4,8 @@
 [ext_resource type="Script" path="res://Scripts/Combat/WeaponController.cs" id="2_weapon"]
 [ext_resource type="Resource" path="res://Resources/Weapons/BasicBlaster.tres" id="3_blaster"]
 [ext_resource type="Script" path="res://Scripts/Combat/HealthComponent.cs" id="4_health"]
+[ext_resource type="Script" path="res://Scripts/Combat/OrbitalBladesController.cs" id="5_orbital"]
+[ext_resource type="PackedScene" path="res://Scenes/Combat/OrbitalBlade.tscn" id="6_blade"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_player"]
 radius = 18.0
@@ -42,6 +44,10 @@ shape = SubResource("CircleShape2D_player")
 [node name="WeaponController" type="Node2D" parent="."]
 script = ExtResource("2_weapon")
 PrimaryWeapon = ExtResource("3_blaster")
+
+[node name="OrbitalBladesController" type="Node2D" parent="WeaponController"]
+script = ExtResource("5_orbital")
+BladeScene = ExtResource("6_blade")
 
 [node name="HealthComponent" type="Node" parent="."]
 script = ExtResource("4_health")

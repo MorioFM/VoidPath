@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Resources/EnemyData.cs" id="1_enemydata"]
+
+[resource]
+script = ExtResource("1_enemydata")
+Id = "tank_enemy"
+DisplayName = "Тяжёлый танк"
+BehaviorType = 2
+MaxHealth = 155.0
+MoveSpeed = 108.0
+ContactDamage = 22.0
+SeparationRadius = 60.0
+SeparationStrength = 140.0
+XpValue = 5
+BodyColor = Color(0.85, 0.27, 0.94, 1)
+VisualScale = 1.45

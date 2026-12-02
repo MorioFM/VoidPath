@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/Combat/OrbitalBlade.cs" id="1_blade"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_blade"]
+radius = 16.0
+
+[node name="OrbitalBlade" type="Area2D"]
+collision_layer = 4
+collision_mask = 2
+monitorable = false
+script = ExtResource("1_blade")
+
+[node name="Glow" type="Polygon2D" parent="."]
+color = Color(0.55, 0.45, 1, 0.32)
+polygon = PackedVector2Array(0, -18, 12, 0, 0, 18, -12, 0)
+
+[node name="BladePolygon" type="Polygon2D" parent="."]
+color = Color(0.55, 0.45, 1, 1)
+polygon = PackedVector2Array(0, -14, 8, 0, 0, 14, -8, 0)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_blade")

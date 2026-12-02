@@ -13,28 +13,30 @@ namespace VoidPath.Enemies;
 public partial class EnemyPool : Node2D, IOriginShiftable
 {
     [Export] public PackedScene? EnemyScene { get; set; }
-    [Export] public int InitialPoolSize { get; set; } = 120;
+    [Export] public int InitialPoolSize { get; set; } = 140;
+    [Export] public int HardPoolCap { get; set; } = 320;
     [Export] public float DespawnDistance { get; set; } = 1450f;
     [Export] public float WrapRadius { get; set; } = 860f;
 
     public event Action<EnemyData?, Vector2>? EnemyKilled;
 
-    private readonly Stack<Enemy> _freeStack = new(256);
-    private readonly List<Enemy> _activeList = new(256);
+    private readonly Stack<Enemy> _freeStack = new(320);
+    private readonly List<Enemy> _activeList = new(320);
     private readonly List<Enemy> _pendingReturn = new(64);
     private readonly List<Node2D> _neighborBuffer = new(32);
-    private readonly RandomNumberGenerator _wrapRng = new();
+    private readonly RandomNumberGenerator _rng = new();
 
     private Node2D? _player;
     private SpatialGrid2D? _grid;
 
+    public BulletPool? BulletPool { get; private set; }
     public int ActiveCount => _activeList.Count;
     public int TotalCount => _activeList.Count + _freeStack.Count + _pendingReturn.Count;
     public int KillCount { get; private set; }
 
     public override void _Ready()
     {
-        _wrapRng.Seed = 1337UL;
+        _rng.Seed = 1337UL;
 
         if (EnemyScene == null)
         {
@@ -48,10 +50,11 @@ public partial class EnemyPool : Node2D, IOriginShiftable
         }
     }
 
-    public void Initialize(Node2D player, SpatialGrid2D grid)
+    public void Initialize(Node2D player, SpatialGrid2D grid, BulletPool? bulletPool = null)
     {
         _player = player;
         _grid = grid;
+        BulletPool = bulletPool;
     }
 
     public override void _PhysicsProcess(double delta)
@@ -63,7 +66,6 @@ public partial class EnemyPool : Node2D, IOriginShiftable
             return;
         }
 
-        // Обновляем пространственную сетку один раз за кадр для разделения врагов и автоприцела
         _grid.Clear();
         int activeCount = _activeList.Count;
         for (int i = 0; i < activeCount; i++)
@@ -84,20 +86,21 @@ public partial class EnemyPool : Node2D, IOriginShiftable
             Enemy enemy = _activeList[i];
             if (enemy.IsAlive)
             {
-                enemy.Step(dt, playerPos, _grid, _neighborBuffer, despawnDistSq, WrapRadius, _wrapRng);
+                enemy.Step(dt, playerPos, _grid, _neighborBuffer, despawnDistSq, WrapRadius, _rng);
             }
         }
     }
 
     public Enemy? Spawn(EnemyData data, Vector2 position)
     {
-        if (EnemyScene == null)
+        if (EnemyScene == null || _activeList.Count >= HardPoolCap)
         {
             return null;
         }
 
         Enemy enemy = _freeStack.Count > 0 ? _freeStack.Pop() : CreateNewEnemyForImmediateUse();
-        enemy.Activate(data, position);
+        float strafeSign = _rng.Randf() < 0.5f ? -1f : 1f;
+        enemy.Activate(data, position, strafeSign);
         _activeList.Add(enemy);
         return enemy;
     }
@@ -180,4 +183,3 @@ public partial class EnemyPool : Node2D, IOriginShiftable
         return enemy;
     }
 }
-
