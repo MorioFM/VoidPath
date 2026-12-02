@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Godot;
 using VoidPath.Player;
@@ -20,6 +21,8 @@ public partial class WeaponController : Node2D
     }
 
     [Export] public WeaponData? PrimaryWeapon { get; set; }
+
+    public event Action? WeaponFired;
 
     private const uint PlayerBulletLayer = 4;
     private const uint EnemyMask = 2;
@@ -205,6 +208,8 @@ public partial class WeaponController : Node2D
         Color color = evolved ? w.EvolvedColor : w.BulletColor;
         bool isHoming = w.FireMode == WeaponFireMode.HomingMissile;
         float turnRate = w.HomingTurnRate * (evolved ? 1.45f : 1f);
+
+        WeaponFired?.Invoke();
 
         if (count == 1)
         {

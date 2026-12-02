@@ -19,6 +19,7 @@ public partial class EnemyPool : Node2D, IOriginShiftable
     [Export] public float WrapRadius { get; set; } = 860f;
 
     public event Action<EnemyData?, Vector2>? EnemyKilled;
+    public event Action<Vector2, float, Color>? EnemyDamaged;
     public event Action<float, float, int>? BossHealthChanged;
     public event Action? BossDefeated;
 
@@ -114,6 +115,11 @@ public partial class EnemyPool : Node2D, IOriginShiftable
     public void NotifyBossHealthChanged(float current, float max, int phase)
     {
         BossHealthChanged?.Invoke(current, max, phase);
+    }
+
+    public void NotifyEnemyDamaged(Vector2 position, float amount, Color color)
+    {
+        EnemyDamaged?.Invoke(position, amount, color);
     }
 
     public void NotifyEnemyDied(Enemy enemy, EnemyData? data, Vector2 deathPosition)

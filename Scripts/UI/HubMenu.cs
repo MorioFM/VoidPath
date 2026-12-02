@@ -12,10 +12,12 @@ namespace VoidPath.UI;
 public partial class HubMenu : Control
 {
     public event Action? StartRunRequested;
+    public event Action? ToggleSoundRequested;
 
     private SaveManager? _saveManager;
     private Label? _shardsLabel;
     private Label? _statsLabel;
+    private Button? _soundToggle;
     private VBoxContainer? _shipsContainer;
     private VBoxContainer? _upgradesContainer;
     private Button? _playButton;
@@ -30,6 +32,7 @@ public partial class HubMenu : Control
 
         _shardsLabel = GetNodeOrNull<Label>("MarginContainer/MainVBox/HeaderBox/ShardsLabel");
         _statsLabel = GetNodeOrNull<Label>("MarginContainer/MainVBox/HeaderBox/StatsLabel");
+        _soundToggle = GetNodeOrNull<Button>("MarginContainer/MainVBox/HeaderBox/SoundToggle");
         _shipsContainer = GetNodeOrNull<VBoxContainer>("MarginContainer/MainVBox/ScrollContainer/ContentVBox/ShipsVBox");
         _upgradesContainer = GetNodeOrNull<VBoxContainer>("MarginContainer/MainVBox/ScrollContainer/ContentVBox/UpgradesVBox");
         _playButton = GetNodeOrNull<Button>("MarginContainer/MainVBox/PlayButton");
@@ -38,6 +41,11 @@ public partial class HubMenu : Control
         {
             _playButton.Pressed += OnPlayPressed;
         }
+
+        if (_soundToggle != null)
+        {
+            _soundToggle.Pressed += OnSoundTogglePressed;
+        }
     }
 
     public override void _ExitTree()
@@ -45,6 +53,11 @@ public partial class HubMenu : Control
         if (_playButton != null && IsInstanceValid(_playButton))
         {
             _playButton.Pressed -= OnPlayPressed;
+        }
+
+        if (_soundToggle != null && IsInstanceValid(_soundToggle))
+        {
+            _soundToggle.Pressed -= OnSoundTogglePressed;
         }
 
         if (_saveManager != null && IsInstanceValid(_saveManager))
@@ -100,6 +113,11 @@ public partial class HubMenu : Control
         {
             int bestSec = Mathf.FloorToInt(_saveManager.BestTimeSeconds);
             _statsLabel.Text = $"Рекорд: {bestSec / 60:00}:{bestSec % 60:00} | Забегов: {_saveManager.TotalRuns} | Побед над боссом: {_saveManager.BossDefeatedCount}";
+        }
+
+        if (_soundToggle != null)
+        {
+            _soundToggle.Text = _saveManager.SoundMuted ? "ЗВУК: ВЫКЛ" : "ЗВУК: ВКЛ";
         }
 
         for (int i = 0; i < _shipRows.Count; i++)
@@ -292,6 +310,11 @@ public partial class HubMenu : Control
     private void OnPlayPressed()
     {
         StartRunRequested?.Invoke();
+    }
+
+    private void OnSoundTogglePressed()
+    {
+        ToggleSoundRequested?.Invoke();
     }
 }
 

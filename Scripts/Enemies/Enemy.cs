@@ -429,6 +429,7 @@ public partial class Enemy : Area2D, IDamageable
             _activeBody.Color = HitFlashColor;
         }
 
+        _pool?.NotifyEnemyDamaged(GlobalPosition, amount, _baseColor);
         _health?.TakeDamage(amount);
     }
 

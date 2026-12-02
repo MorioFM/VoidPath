@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Text;
 using Godot;
 using VoidPath.Combat;
+using VoidPath.Effects;
 using VoidPath.Enemies;
 using VoidPath.Managers;
 using VoidPath.Pickups;
@@ -13,12 +14,13 @@ using VoidPath.World;
 namespace VoidPath.Core;
 
 /// <summary>
-/// Корневой узел игры. Управляет переходами между хабом, забегом, экраном итогов и всеми менеджерами.
+/// Корневой узел игры. Управляет переходами между хабом, забегом, паузой, опасностями, эффектами и звуком.
 /// </summary>
 public partial class Main : Node2D
 {
     private static readonly Color EliteBannerColor = new(1f, 0.82f, 0.2f, 1f);
     private static readonly Color BossBannerColor = new(1f, 0.25f, 0.48f, 1f);
+    private static readonly Color HazardBannerColor = new(1f, 0.52f, 0.18f, 1f);
 
     private PlayerShip? _player;
     private FloatingJoystick? _joystick;
@@ -27,17 +29,24 @@ public partial class Main : Node2D
     private BulletPool? _bulletPool;
     private EnemyPool? _enemyPool;
     private XpCrystalPool? _crystalPool;
+    private EffectPool? _effectPool;
+    private DamageNumberPool? _damageNumberPool;
+    private HazardManager? _hazardManager;
     private WaveSpawner? _waveSpawner;
     private GameManager? _gameManager;
     private SaveManager? _saveManager;
+    private AudioManager? _audioManager;
     private UpgradeManager? _upgradeManager;
+
     private UpgradeMenu? _upgradeMenu;
+    private PauseMenu? _pauseMenu;
     private HubMenu? _hubMenu;
     private RunSummaryMenu? _runSummaryMenu;
     private SpatialGrid2D? _targetGrid;
     private FollowCamera? _camera;
 
     private Control? _hudMargin;
+    private ColorRect? _hurtFlashRect;
     private Label? _hudLabel;
     private Label? _timerLabel;
     private Label? _levelLabel;
@@ -46,12 +55,14 @@ public partial class Main : Node2D
     private Label? _bossNameLabel;
     private ProgressBar? _bossBar;
     private Label? _bannerLabel;
+    private Button? _pauseButton;
 
     private readonly List<UpgradeData> _upgradeChoices = new(3);
     private readonly StringBuilder _hudBuilder = new(160);
     private ulong _runSeed = 20261202UL;
     private float _hudTimer;
     private float _bannerTimer;
+    private float _hurtFlashAlpha;
 
     public override void _Ready()
     {
@@ -62,16 +73,23 @@ public partial class Main : Node2D
         _bulletPool = GetNodeOrNull<BulletPool>("WorldRoot/BulletPool");
         _enemyPool = GetNodeOrNull<EnemyPool>("WorldRoot/EnemyPool");
         _crystalPool = GetNodeOrNull<XpCrystalPool>("WorldRoot/XpCrystalPool");
+        _effectPool = GetNodeOrNull<EffectPool>("WorldRoot/EffectPool");
+        _damageNumberPool = GetNodeOrNull<DamageNumberPool>("WorldRoot/DamageNumberPool");
+        _hazardManager = GetNodeOrNull<HazardManager>("WorldRoot/HazardManager");
         _waveSpawner = GetNodeOrNull<WaveSpawner>("WaveSpawner");
         _gameManager = GetNodeOrNull<GameManager>("GameManager");
         _saveManager = GetNodeOrNull<SaveManager>("SaveManager");
+        _audioManager = GetNodeOrNull<AudioManager>("AudioManager");
         _upgradeManager = GetNodeOrNull<UpgradeManager>("UpgradeManager");
+
         _upgradeMenu = GetNodeOrNull<UpgradeMenu>("UILayer/SafeAreaContainer/UpgradeMenu");
+        _pauseMenu = GetNodeOrNull<PauseMenu>("UILayer/SafeAreaContainer/PauseMenu");
         _hubMenu = GetNodeOrNull<HubMenu>("UILayer/SafeAreaContainer/HubMenu");
         _runSummaryMenu = GetNodeOrNull<RunSummaryMenu>("UILayer/SafeAreaContainer/RunSummaryMenu");
         _targetGrid = GetNodeOrNull<SpatialGrid2D>("SpatialGrid2D");
         _camera = GetNodeOrNull<FollowCamera>("FollowCamera");
 
+        _hurtFlashRect = GetNodeOrNull<ColorRect>("UILayer/HurtFlashRect");
         _hudMargin = GetNodeOrNull<Control>("UILayer/SafeAreaContainer/HudMargin");
         _hudLabel = GetNodeOrNull<Label>("UILayer/SafeAreaContainer/HudMargin/HudVBox/HudRow/HudLabel");
         _timerLabel = GetNodeOrNull<Label>("UILayer/SafeAreaContainer/HudMargin/HudVBox/HudRow/TimerLabel");
@@ -81,16 +99,22 @@ public partial class Main : Node2D
         _bossNameLabel = GetNodeOrNull<Label>("UILayer/SafeAreaContainer/HudMargin/HudVBox/BossBox/BossNameLabel");
         _bossBar = GetNodeOrNull<ProgressBar>("UILayer/SafeAreaContainer/HudMargin/HudVBox/BossBox/BossBar");
         _bannerLabel = GetNodeOrNull<Label>("UILayer/SafeAreaContainer/HudMargin/HudVBox/BannerLabel");
+        _pauseButton = GetNodeOrNull<Button>("UILayer/SafeAreaContainer/HudMargin/HudVBox/HudRow/PauseButton");
 
         if (_player != null && _bulletPool != null && _targetGrid != null)
         {
             _bulletPool.SetTargetGrid(_targetGrid);
             _player.InitializeCombat(_bulletPool, _targetGrid);
+            if (_player.Weapons != null)
+            {
+                _player.Weapons.WeaponFired += OnWeaponFired;
+            }
         }
 
         if (_enemyPool != null && _player != null && _targetGrid != null)
         {
             _enemyPool.Initialize(_player, _targetGrid, _bulletPool);
+            _enemyPool.EnemyDamaged += OnEnemyDamaged;
             _enemyPool.EnemyKilled += OnEnemyKilled;
             _enemyPool.BossHealthChanged += OnBossHealthChanged;
             _enemyPool.BossDefeated += OnBossDefeated;
@@ -100,6 +124,12 @@ public partial class Main : Node2D
         {
             _crystalPool.Initialize(_player, _player.Stats.MagnetRadius);
             _crystalPool.XpCollected += OnXpCollected;
+        }
+
+        if (_hazardManager != null && _player != null && _targetGrid != null)
+        {
+            _hazardManager.Initialize(_player, _targetGrid, _runSeed);
+            _hazardManager.HazardAlert += OnHazardAlert;
         }
 
         if (_upgradeManager != null && _player != null && _crystalPool != null)
@@ -114,6 +144,18 @@ public partial class Main : Node2D
             _upgradeMenu.UpgradeSelected += OnUpgradeSelected;
         }
 
+        if (_pauseButton != null)
+        {
+            _pauseButton.Pressed += OnPauseButtonPressed;
+        }
+
+        if (_pauseMenu != null)
+        {
+            _pauseMenu.ResumeRequested += OnResumeRequested;
+            _pauseMenu.ToggleSoundRequested += OnToggleSoundRequested;
+            _pauseMenu.ExitToHubRequested += EnterHub;
+        }
+
         if (_waveSpawner != null && _enemyPool != null && _player != null)
         {
             _waveSpawner.Initialize(_enemyPool, _player, _runSeed);
@@ -123,6 +165,7 @@ public partial class Main : Node2D
 
         if (_gameManager != null)
         {
+            _gameManager.StartRun(_runSeed);
             _gameManager.BossPhaseStarted += OnBossPhaseStarted;
             _gameManager.RunEnded += OnRunEnded;
         }
@@ -130,12 +173,14 @@ public partial class Main : Node2D
         if (_saveManager != null)
         {
             _saveManager.SaveChanged += OnSaveChanged;
+            _audioManager?.Configure(_saveManager.SoundMuted, _saveManager.SoundVolume);
         }
 
         if (_hubMenu != null && _saveManager != null)
         {
             _hubMenu.Initialize(_saveManager);
             _hubMenu.StartRunRequested += StartNewRun;
+            _hubMenu.ToggleSoundRequested += OnToggleSoundRequested;
         }
 
         if (_runSummaryMenu != null)
@@ -156,6 +201,7 @@ public partial class Main : Node2D
 
         if (_player != null)
         {
+            _player.PlayerDamaged += OnPlayerDamaged;
             _player.PlayerDied += OnPlayerDied;
         }
 
@@ -176,11 +222,17 @@ public partial class Main : Node2D
 
         if (_player != null && IsInstanceValid(_player))
         {
+            _player.PlayerDamaged -= OnPlayerDamaged;
             _player.PlayerDied -= OnPlayerDied;
+            if (_player.Weapons != null && IsInstanceValid(_player.Weapons))
+            {
+                _player.Weapons.WeaponFired -= OnWeaponFired;
+            }
         }
 
         if (_enemyPool != null && IsInstanceValid(_enemyPool))
         {
+            _enemyPool.EnemyDamaged -= OnEnemyDamaged;
             _enemyPool.EnemyKilled -= OnEnemyKilled;
             _enemyPool.BossHealthChanged -= OnBossHealthChanged;
             _enemyPool.BossDefeated -= OnBossDefeated;
@@ -189,6 +241,11 @@ public partial class Main : Node2D
         if (_crystalPool != null && IsInstanceValid(_crystalPool))
         {
             _crystalPool.XpCollected -= OnXpCollected;
+        }
+
+        if (_hazardManager != null && IsInstanceValid(_hazardManager))
+        {
+            _hazardManager.HazardAlert -= OnHazardAlert;
         }
 
         if (_upgradeManager != null && IsInstanceValid(_upgradeManager))
@@ -200,6 +257,18 @@ public partial class Main : Node2D
         if (_upgradeMenu != null && IsInstanceValid(_upgradeMenu))
         {
             _upgradeMenu.UpgradeSelected -= OnUpgradeSelected;
+        }
+
+        if (_pauseButton != null && IsInstanceValid(_pauseButton))
+        {
+            _pauseButton.Pressed -= OnPauseButtonPressed;
+        }
+
+        if (_pauseMenu != null && IsInstanceValid(_pauseMenu))
+        {
+            _pauseMenu.ResumeRequested -= OnResumeRequested;
+            _pauseMenu.ToggleSoundRequested -= OnToggleSoundRequested;
+            _pauseMenu.ExitToHubRequested -= EnterHub;
         }
 
         if (_waveSpawner != null && IsInstanceValid(_waveSpawner))
@@ -222,6 +291,7 @@ public partial class Main : Node2D
         if (_hubMenu != null && IsInstanceValid(_hubMenu))
         {
             _hubMenu.StartRunRequested -= StartNewRun;
+            _hubMenu.ToggleSoundRequested -= OnToggleSoundRequested;
         }
 
         if (_runSummaryMenu != null && IsInstanceValid(_runSummaryMenu))
@@ -234,6 +304,12 @@ public partial class Main : Node2D
     public override void _Process(double delta)
     {
         float dt = (float)delta;
+
+        if (_hurtFlashAlpha > 0f && _hurtFlashRect != null)
+        {
+            _hurtFlashAlpha = Mathf.Max(0f, _hurtFlashAlpha - dt * 1.4f);
+            _hurtFlashRect.Color = new Color(1f, 0.15f, 0.35f, _hurtFlashAlpha);
+        }
 
         if (_bannerTimer > 0f)
         {
@@ -257,7 +333,10 @@ public partial class Main : Node2D
         GetTree().Paused = true;
         _joystick?.ResetStick();
         _upgradeMenu?.HideMenu();
+        _pauseMenu?.HidePause();
         _runSummaryMenu?.HideSummary();
+        _hurtFlashAlpha = 0f;
+        if (_hurtFlashRect != null) _hurtFlashRect.Color = new Color(1f, 0.15f, 0.35f, 0f);
         if (_hudMargin != null) _hudMargin.Visible = false;
         if (_bossBox != null) _bossBox.Visible = false;
         if (_bannerLabel != null) _bannerLabel.Visible = false;
@@ -265,6 +344,9 @@ public partial class Main : Node2D
         _enemyPool?.ResetPool();
         _bulletPool?.ResetPool();
         _crystalPool?.ResetPool();
+        _effectPool?.ResetPool();
+        _damageNumberPool?.ResetPool();
+        _hazardManager?.Reset(_runSeed);
 
         ApplyShipPreview();
         _hubMenu?.ShowHub();
@@ -273,6 +355,8 @@ public partial class Main : Node2D
     private void StartNewRun()
     {
         _bannerTimer = 0f;
+        _hurtFlashAlpha = 0f;
+        if (_hurtFlashRect != null) _hurtFlashRect.Color = new Color(1f, 0.15f, 0.35f, 0f);
         if (_bannerLabel != null) _bannerLabel.Visible = false;
         if (_bossBox != null) _bossBox.Visible = false;
         if (_hudMargin != null) _hudMargin.Visible = true;
@@ -280,10 +364,13 @@ public partial class Main : Node2D
         _hubMenu?.HideHub();
         _runSummaryMenu?.HideSummary();
         _upgradeMenu?.HideMenu();
+        _pauseMenu?.HidePause();
 
         _enemyPool?.ResetPool();
         _bulletPool?.ResetPool();
         _crystalPool?.ResetPool();
+        _effectPool?.ResetPool();
+        _damageNumberPool?.ResetPool();
 
         if (_player != null)
         {
@@ -300,11 +387,44 @@ public partial class Main : Node2D
         _runSeed = Time.GetTicksUsec() ^ (_runSeed * 1664525UL + 1013904223UL);
         _upgradeManager?.Reset(_runSeed);
         _waveSpawner?.Reset(_runSeed);
+        _hazardManager?.Reset(_runSeed);
         _gameManager?.StartRun(_runSeed);
 
         _joystick?.ResetStick();
         GetTree().Paused = false;
         UpdateHudText();
+    }
+
+    private void OnPauseButtonPressed()
+    {
+        if (GetTree().Paused || (_hubMenu != null && _hubMenu.Visible))
+        {
+            return;
+        }
+
+        _joystick?.ResetStick();
+        GetTree().Paused = true;
+        _pauseMenu?.ShowPause(_saveManager?.SoundMuted ?? false);
+    }
+
+    private void OnResumeRequested()
+    {
+        _pauseMenu?.HidePause();
+        GetTree().Paused = false;
+    }
+
+    private void OnToggleSoundRequested()
+    {
+        if (_saveManager == null)
+        {
+            return;
+        }
+
+        bool nextMuted = !_saveManager.SoundMuted;
+        _saveManager.SoundMuted = nextMuted;
+        _audioManager?.Configure(nextMuted, _saveManager.SoundVolume);
+        _pauseMenu?.UpdateSoundLabel(nextMuted);
+        _hubMenu?.Refresh();
     }
 
     private void OnSaveChanged()
@@ -330,14 +450,29 @@ public partial class Main : Node2D
         }
     }
 
+    private void OnWeaponFired()
+    {
+        _audioManager?.PlayLaser();
+    }
+
+    private void OnEnemyDamaged(Vector2 position, float amount, Color color)
+    {
+        _effectPool?.SpawnHitSpark(position, color);
+        _damageNumberPool?.Spawn(position, amount, color);
+        _audioManager?.PlayHit();
+    }
+
     private void OnEnemyKilled(EnemyData? data, Vector2 deathPosition)
     {
         int xp = data?.XpValue ?? 1;
         _crystalPool?.Spawn(deathPosition, xp);
+        _effectPool?.SpawnDeathBurst(deathPosition, data?.BodyColor ?? Colors.White, data?.VisualScale ?? 1f);
+        _audioManager?.PlayExplosion();
     }
 
     private void OnXpCollected(int amount)
     {
+        _audioManager?.PlayPickup();
         _upgradeManager?.AddXp(amount);
     }
 
@@ -357,6 +492,7 @@ public partial class Main : Node2D
 
     private void OnLevelUpTriggered(int level)
     {
+        _audioManager?.PlayLevelUp();
         PresentNextUpgradeChoice(level);
     }
 
@@ -402,8 +538,15 @@ public partial class Main : Node2D
         UpdateHudText();
     }
 
+    private void OnHazardAlert(string text)
+    {
+        _audioManager?.PlayAlert();
+        ShowBanner(text, HazardBannerColor, 3.0f);
+    }
+
     private void OnEliteSpawned(string eliteName)
     {
+        _audioManager?.PlayAlert();
         ShowBanner($"ВНИМАНИЕ: {eliteName.ToUpper()}!", EliteBannerColor, 3.5f);
     }
 
@@ -414,6 +557,7 @@ public partial class Main : Node2D
 
     private void OnBossSpawned(string bossName)
     {
+        _audioManager?.PlayAlert();
         ShowBanner($"БОСС: {bossName.ToUpper()}!", BossBannerColor, 4.0f);
         if (_bossBox != null)
         {
@@ -446,6 +590,12 @@ public partial class Main : Node2D
         _gameManager?.NotifyBossDefeated();
     }
 
+    private void OnPlayerDamaged(float amount)
+    {
+        _audioManager?.PlayHurt();
+        _hurtFlashAlpha = 0.28f;
+    }
+
     private void OnPlayerDied()
     {
         _gameManager?.NotifyPlayerDied();
@@ -456,7 +606,9 @@ public partial class Main : Node2D
         _joystick?.ResetStick();
         GetTree().Paused = true;
         _upgradeMenu?.HideMenu();
+        _pauseMenu?.HidePause();
         _waveSpawner?.SetSpawningEnabled(false);
+        _hazardManager?.SetEnabled(false);
 
         float elapsed = _gameManager?.ElapsedTime ?? 0f;
         int kills = _enemyPool?.KillCount ?? 0;

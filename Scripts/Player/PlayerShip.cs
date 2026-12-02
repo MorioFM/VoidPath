@@ -23,6 +23,7 @@ public partial class PlayerShip : CharacterBody2D, IDamageable
     [Export] public float ShieldRechargeRate { get; set; } = 12f;
 
     public event Action? PlayerDied;
+    public event Action<float>? PlayerDamaged;
 
     private static readonly Color HitFrameColor = new(1f, 0.25f, 0.45f, 1f);
     private static readonly Color ShieldColor = new(0.3f, 0.82f, 1f, 0.7f);
@@ -276,6 +277,8 @@ public partial class PlayerShip : CharacterBody2D, IDamageable
         {
             _health?.TakeDamage(remaining);
         }
+
+        PlayerDamaged?.Invoke(amount);
     }
 
     private void UpdateShieldRecharge(float dt)

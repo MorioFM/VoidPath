@@ -41,6 +41,11 @@
 [ext_resource type="Resource" path="res://Resources/MetaUpgrades/MetaGreed.tres" id="41_mu5"]
 [ext_resource type="PackedScene" path="res://Scenes/UI/HubMenu.tscn" id="42_hubmenu"]
 [ext_resource type="PackedScene" path="res://Scenes/UI/RunSummaryMenu.tscn" id="43_summary"]
+[ext_resource type="Script" path="res://Scripts/Managers/AudioManager.cs" id="44_audiomgr"]
+[ext_resource type="Script" path="res://Scripts/Effects/EffectPool.cs" id="45_effectpool"]
+[ext_resource type="Script" path="res://Scripts/Effects/DamageNumberPool.cs" id="46_dmgpool"]
+[ext_resource type="Script" path="res://Scripts/World/HazardManager.cs" id="47_hazardmgr"]
+[ext_resource type="PackedScene" path="res://Scenes/UI/PauseMenu.tscn" id="48_pausemenu"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_space"]
 shader = ExtResource("2_shader")
@@ -91,6 +96,9 @@ CameraPath = NodePath("../../FollowCamera")
 
 [node name="WorldRoot" type="Node2D" parent="." unique_id=39691841]
 
+[node name="HazardManager" type="Node2D" parent="WorldRoot"]
+script = ExtResource("47_hazardmgr")
+
 [node name="XpCrystalPool" type="Node2D" parent="WorldRoot" unique_id=180062411]
 script = ExtResource("16_xppool")
 CrystalScene = ExtResource("17_crystal")
@@ -102,6 +110,12 @@ EnemyScene = ExtResource("13_enemy")
 [node name="BulletPool" type="Node2D" parent="WorldRoot" unique_id=1299948400]
 script = ExtResource("9_bulletpool")
 BulletScene = ExtResource("10_bullet")
+
+[node name="EffectPool" type="Node2D" parent="WorldRoot"]
+script = ExtResource("45_effectpool")
+
+[node name="DamageNumberPool" type="Node2D" parent="WorldRoot"]
+script = ExtResource("46_dmgpool")
 
 [node name="PlayerShip" parent="WorldRoot" unique_id=744663414 instance=ExtResource("4_player")]
 
@@ -121,6 +135,9 @@ script = ExtResource("33_savemgr")
 AvailableShips = [ExtResource("34_ship1"), ExtResource("35_ship2"), ExtResource("36_ship3")]
 MetaUpgrades = [ExtResource("37_mu1"), ExtResource("38_mu2"), ExtResource("39_mu3"), ExtResource("40_mu4"), ExtResource("41_mu5")]
 
+[node name="AudioManager" type="Node" parent="."]
+script = ExtResource("44_audiomgr")
+
 [node name="UpgradeManager" type="Node" parent="." unique_id=1202044709]
 script = ExtResource("18_upmgr")
 AvailableUpgrades = [ExtResource("20_up1"), ExtResource("21_up2"), ExtResource("22_up3"), ExtResource("23_up4"), ExtResource("24_up5"), ExtResource("25_up6"), ExtResource("29_wup1"), ExtResource("30_wup2"), ExtResource("31_wup3"), ExtResource("32_wup4")]
@@ -137,6 +154,15 @@ CameraPath = NodePath("../FollowCamera")
 
 [node name="UILayer" type="CanvasLayer" parent="." unique_id=2037536751]
 layer = 10
+
+[node name="HurtFlashRect" type="ColorRect" parent="UILayer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(1, 0.15, 0.35, 0)
 
 [node name="FloatingJoystick" type="Control" parent="UILayer" unique_id=471007780]
 layout_mode = 3
@@ -213,6 +239,12 @@ theme_override_font_sizes/font_size = 22
 text = "УР. 1"
 horizontal_alignment = 2
 
+[node name="PauseButton" type="Button" parent="UILayer/SafeAreaContainer/HudMargin/HudVBox/HudRow"]
+custom_minimum_size = Vector2(46, 40)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "||"
+
 [node name="BossBox" type="VBoxContainer" parent="UILayer/SafeAreaContainer/HudMargin/HudVBox" unique_id=184341415]
 visible = false
 layout_mode = 2
@@ -243,6 +275,9 @@ theme_override_font_sizes/font_size = 24
 horizontal_alignment = 1
 
 [node name="UpgradeMenu" parent="UILayer/SafeAreaContainer" unique_id=918076437 instance=ExtResource("19_upmenu")]
+layout_mode = 1
+
+[node name="PauseMenu" parent="UILayer/SafeAreaContainer" instance=ExtResource("48_pausemenu")]
 layout_mode = 1
 
 [node name="RunSummaryMenu" parent="UILayer/SafeAreaContainer" unique_id=695541680 instance=ExtResource("43_summary")]
