@@ -60,3 +60,4 @@ public partial class PauseMenu : Control
     private void OnSoundPressed() => ToggleSoundRequested?.Invoke();
     private void OnHubPressed() => ExitToHubRequested?.Invoke();
 }
+

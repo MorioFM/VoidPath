@@ -17,4 +17,5 @@ export_credentials.cfg
 *.jks
 *.apk
 *.aab
+*.zip
 

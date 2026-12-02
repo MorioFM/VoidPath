@@ -455,3 +455,4 @@ public partial class HazardManager : Node2D, IOriginShiftable
         return -1;
     }
 }
+
