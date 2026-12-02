@@ -166,3 +166,4 @@ public partial class UpgradeManager : Node
         return 10 + n * 8 + n * n * 2;
     }
 }
+

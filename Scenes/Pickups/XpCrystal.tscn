@@ -12,3 +12,4 @@ polygon = PackedVector2Array(0, -11, 8, 0, 0, 11, -8, 0)
 [node name="Diamond" type="Polygon2D" parent="."]
 color = Color(0, 0.94, 1, 1)
 polygon = PackedVector2Array(0, -7, 5, 0, 0, 7, -5, 0)
+

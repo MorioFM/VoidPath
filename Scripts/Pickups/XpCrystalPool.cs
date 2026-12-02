@@ -172,3 +172,4 @@ public partial class XpCrystalPool : Node2D, IOriginShiftable
         return crystal;
     }
 }
+

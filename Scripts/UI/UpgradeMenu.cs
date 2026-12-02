@@ -112,3 +112,4 @@ public partial class UpgradeMenu : Control
         UpgradeSelected?.Invoke(chosen);
     }
 }
+

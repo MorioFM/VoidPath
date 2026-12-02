@@ -76,3 +76,4 @@ public partial class XpCrystal : Node2D
         }
     }
 }
+

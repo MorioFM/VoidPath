@@ -22,3 +22,4 @@ public sealed class PlayerStats
         MaxShield = 0f;
     }
 }
+
